@@ -129,9 +129,11 @@ Every percentage is shown with its raw counts (`7 of 9 (78%)`), on the phone, in
 ## Reading the numbers
 
 ```bash
-node scripts/metrics-report.mjs            # token from /workspace/founder-ceo/nexus/secrets/metrics-token
-node scripts/metrics-report.mjs --json     # raw rows
+METRICS_TOKEN=… node scripts/metrics-report.mjs            # or METRICS_TOKEN_FILE=/path/to/token
+METRICS_TOKEN=… node scripts/metrics-report.mjs --json     # raw rows
 ```
+
+The read token lives outside the repository. Never print it, and never commit it. As of 1 Dec 2026 the Worker has had 0 install-days, because no tester family has turned daily counts on yet.
 
 It prints one column for everyone and one per tester source: testers, the kill rule (active 4+ of the first 7 days
 vs the 3-of-10 bar, PASS / FAIL / not enough data), activation, first-try success by language, D1 / D7 / D30,

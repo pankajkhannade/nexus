@@ -6,7 +6,7 @@ The child sets Nexus up on the parent's phone in a few minutes. The parent uses 
 
 **Global, language-pluggable.** Nexus is built to work in every Indian language and then in other countries. Today it speaks Marathi, Hindi and English in India, starting with Marathi-speaking parents in Pune. New languages and countries are meant to arrive as packs, not rewrites; see [docs/i18n-architecture.md](docs/i18n-architecture.md).
 
-> Status: Phase 1 is built (screens S1–S13, plus S14 dictated messages and S15 Near home), with Pankaj's first real-phone feedback fixed (voice cut-off, phone-book calling, rides anywhere). A debug APK is ready to sideload. There is no Play Store release yet. Next: a real-phone test, a native Hindi and Marathi review of the strings, then the 14-day Play closed test (the Console fee needs Pankaj's yes).
+> Status (1 Dec 2026, Asia/Calcutta): Phase 1 is built (S1–S15, multi-step voice, safety guard, medicine reminders, per-app language switch, opt-in metrics). Head of `main` is `d7b9a89` ([PR #18](https://github.com/pankajkhannade/nexus/pull/18)): alarms ring with the app closed, the phone PIN lock stays locked, and a pause no longer cuts a WhatsApp message off. The founder's parents are the first testers. A debug APK is ready to sideload. There is no Play Store release yet. **Feature freeze:** bug fixes only until a parent uses Nexus on 4+ of 7 days. The 14-day Play closed test is no earlier than about 9 Dec 2026 (Console fee needs the founder's yes). New agents and engineers should start at [AGENTS.md](AGENTS.md).
 
 The native Android app lives in [`android/`](android/). Package: `dev.pankajkhannade.nexus`.
 
@@ -27,7 +27,8 @@ The native Android app lives in [`android/`](android/). Package: `dev.pankajkhan
 - **Is this safe?:** share a message or screenshot into Nexus. Checks run on the phone. The wording never says "safe". "Ask <child>" stays on screen at large text, and "पैसे गेले? आता काय करायचं" opens the money-gone steps.
 - **Ask family:** one tap opens WhatsApp (or SMS) to the chosen child with the shared content and "Is this real?" already typed. The parent sends.
 - **Child-assisted setup:** language, family (with a face photo, an optional Devanagari name, and "Save in phone contacts" for numbers typed in), home address with the PIN code as one question (India-only suggestions), then mic and call permission only if they are not on yet. The step count is true ("Step 2 of 3" when permissions are already on). Near home apps are picked automatically and editable later. No accounts.
-- **Medicine reminders:** up to four times; at the time the phone rings and the medicine card opens over the lock screen, even with Nexus closed (Android 14 asks the child to allow alarms once).
+- **Medicine reminders:** up to four times; at the time the phone rings and the medicine card opens over the lock screen, even with Nexus closed (Android 14 asks the child to allow alarms once). Back from the card returns the phone to its PIN lock; other Nexus screens cannot be used over a locked phone.
+- **Language switch:** choosing Marathi, Hindi or English in setup or Family settings changes the whole interface and the voice immediately (AppCompat per-app locale). The phone's language is the starting selection when Nexus has it.
 - **Family settings:** edit people and home (with Undo), the wait before a call (3 / 5 / 8 s), test the mic, pick Near home apps, and **Export my usage** (a preview first; counts only, no names or numbers).
 - **How Nexus is doing (Family settings):** the numbers that decide whether Nexus works, in plain words in en/hi/mr with raw counts next to every percentage: days used of the last 7, first-try voice success by language and command, retries, cancels, wrong app, cut-offs, setup time, activation, voice vs buttons, crashes. A tester tag (family / friend / stranger), **Share test summary** (counts-only JSON for WhatsApp), and **Delete all usage data**. See [docs/metrics.md](docs/metrics.md).
 - **Opt-in daily counts (off by default):** after a consent page, yesterday's aggregate counts go once a day to our own Cloudflare Worker under a random install ID. No words, names, numbers or places, ever. Source and tests in [`backend/metrics-worker/`](backend/metrics-worker/); `node scripts/metrics-report.mjs` prints the cohort table.
@@ -36,19 +37,25 @@ The native Android app lives in [`android/`](android/). Package: `dev.pankajkhan
 
 ## Build and test
 
-Requirements: JDK 17+, Android SDK (platform 35, build-tools 35). The Gradle wrapper (8.9) is committed.
+Start here if you are new to the repo: [AGENTS.md](AGENTS.md) (also summarised in [CONTRIBUTING.md](CONTRIBUTING.md)).
+
+Requirements: JDK 17, Android SDK (platform 35, build-tools 35.0.0). The Gradle wrapper (8.9) is committed. Kotlin 2.0.21, AGP 8.7.3, minSdk 26, targetSdk 35.
 
 ```bash
 cd android
-echo "sdk.dir=$ANDROID_HOME" > local.properties   # if not already present
+echo "sdk.dir=$ANDROID_HOME" > local.properties   # gitignored; never commit
 ./gradlew assembleDebug          # APK: app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest      # 516 JVM tests: logic + Robolectric Compose UI tests (~20 s warm)
-./gradlew verifyRoborazziDebug   # screenshot tests against app/src/test/roborazzi/ goldens
+./gradlew testDebugUnitTest      # 532 JVM tests: logic + Robolectric 4.16 Compose UI tests
+./gradlew verifyRoborazziDebug   # screenshot tests (Roborazzi 1.60.0) against app/src/test/roborazzi/ goldens
 ```
+
+There is **no CI**. Run the full JVM suite locally before every pull request. Merge to `main` with a merge commit after tests pass; never force-push `main`.
 
 The metrics Worker has its own Node tests: `cd backend/metrics-worker && npm test` (11 tests, under 1 s, real SQL on Node's built-in SQLite).
 
 UI checks run on the JVM first (Robolectric + Roborazzi). The emulator is only a short pre-release smoke of 10 items or fewer. See [docs/testing.md](docs/testing.md).
+
+To shrink a sideload APK for a typical phone you may temporarily add `ndk { abiFilters += "arm64-v8a" }` in `android/app/build.gradle.kts`. Do not commit that filter; see AGENTS.md.
 
 ## Sideload the debug APK
 
@@ -61,18 +68,24 @@ UI checks run on the JVM first (Robolectric + Roborazzi). The emulator is only a
 
 | Doc | What it covers |
 |---|---|
+| [AGENTS.md](AGENTS.md) | **Start here** if you are new: read order, setup, how to verify, current priorities, rules |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Short pointer to AGENTS.md and the git / docs conventions |
+| [docs/plan.md](docs/plan.md) | Living plan: current status, weekly reviews, feature freeze, milestones, exit and kill rules |
+| [docs/architecture.md](docs/architecture.md) | Module map, key classes, voice / alarm / language / metrics data flow |
 | [docs/vision.md](docs/vision.md) | The vision, who it's for, why it can win, the four phases, and what's built so far |
-| [docs/design.md](docs/design.md) | Critical UI evaluation and the parent-mode revamp: screens S1–S15, strings (en/hi/mr), design system, and the 19 design principles (3.8) |
-| [docs/ux-critique-2026-11-11.md](docs/ux-critique-2026-11-11.md) | UX critique: journey maps, 20 ranked fixes, principles, the sprint plan |
-| [docs/evaluation-2026-11-10.md](docs/evaluation-2026-11-10.md) | Teardown of the original app: the bugs Phase 1 fixed first |
+| [docs/design.md](docs/design.md) | Parent-mode design: screens S1–S15, strings (en/hi/mr), design system, and the 19 design principles (3.8) |
+| [docs/ux-critique-2026-11-11.md](docs/ux-critique-2026-11-11.md) | Dated UX critique (11 Nov 2026): journey maps, 20 ranked fixes, sprint plan |
+| [docs/evaluation-2026-11-10.md](docs/evaluation-2026-11-10.md) | Dated teardown of the original app (10 Nov 2026): the bugs Phase 1 fixed first |
 | [docs/decisions.md](docs/decisions.md) | Decisions log with reasons |
-| [docs/plan.md](docs/plan.md) | Living plan: status, milestones, exit and kill rules |
 | [docs/testing.md](docs/testing.md) | Fast-testing playbook: JVM first, emulator last |
 | [docs/metrics.md](docs/metrics.md) | Success metrics: definitions, targets, data sources, caveats, the event schema, the opt-in upload, check-in and survey drafts |
-| [docs/i18n-architecture.md](docs/i18n-architecture.md) | Global plan for languages and countries: where language and India are hard-coded today, the language-pack and region-pack shape, effort per language and per country |
-| [docs/voice-architecture.md](docs/voice-architecture.md) | Voice research and decision: STT options, rules + opt-in LLM fallback, phone-book matching, destinations, elderly voice UX, remote help, test plan |
+| [docs/i18n-architecture.md](docs/i18n-architecture.md) | Global plan for languages and countries: language-pack and region-pack shape |
+| [docs/voice-architecture.md](docs/voice-architecture.md) | Voice research and decision: STT options, rules + opt-in LLM fallback, test plan |
+| [docs/ride-price-compare-2026-11-25.md](docs/ride-price-compare-2026-11-25.md) | Why not to copy Paxi; later offline Pune RTA meter-fare estimate (parked) |
+| [docs/roadmap.md](docs/roadmap.md) | Evidence-first research (November 2026). Execution status lives in plan.md |
 | [CHANGELOG.md](CHANGELOG.md) | What changed, by milestone |
 | [PRIVACY.md](PRIVACY.md) | What is stored, what leaves the phone, and only when |
+| [android/README.md](android/README.md) | Android-only build and sideload notes |
 
 ## Privacy
 

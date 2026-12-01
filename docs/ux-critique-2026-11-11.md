@@ -1,3 +1,5 @@
+> Dated snapshot (11 Nov 2026). UX sprints 1 and 2 implemented most of the ranked fixes. Current status is in `docs/plan.md`; principles landed in `docs/design.md` §3.8.
+
 # Nexus UX critique and design principles (2026-11-11)
 
 Page: https://cursor.com/canvas/store-03dca8d3-65f6-4f2a-8a93-ac8d74b2bd01/ac7e81ab-2ca6-433d-8d19-9ca5a491aa3d

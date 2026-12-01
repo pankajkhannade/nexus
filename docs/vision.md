@@ -25,7 +25,13 @@ Nexus is a global product. Every parent should be able to speak to their phone i
 - What an indie app can't do: drive other apps autonomously (Play Accessibility policy bans autonomous agents unless the app is an accessibility tool), call other apps' AppFunctions (EXECUTE_APP_FUNCTIONS is internal|privileged), or read SMS/call logs unless it's the default handler. Nexus therefore stays within: launcher/home role, Share target, call-screening role (ROLE_CALL_SCREENING), its own on-device model, and links to the child.
 - Top failure risks: (1) parents don't adopt a new app; the child installs it and the parent never opens it. (2) Google or the UPI apps ship the family safety layer on all Androids (UPI Circle exists, scam detection spreads beyond Pixel), and Nexus has no technical moat.
 
-## Status / what's built so far (2026-11-10)
+## Status / what's built so far (updated 1 Dec 2026)
+
+Living execution status, the feature freeze and the closed-test date live in `plan.md`. Start at `AGENTS.md` if you are new to the repo. Head of `main` is `d7b9a89`. 532 JVM tests. The founder's parents are the first testers. There is no Play Store release yet.
+
+Since this section was first written on 10 Nov 2026, the following also shipped: S14 dictated messages, S15 Near home, analytics and opt-in daily counts, UX sprints 1 and 2, language and region registries, multi-step voice and the safety guard, medicine reminders that ring with the app closed (PR #18), and an immediate per-app language switch. A native Hindi and Marathi string review, Play release prep, and the 14-day closed test are still ahead (closed test no earlier than about 9 Dec 2026; Console fee needs the founder's yes).
+
+### Snapshot as of 10 Nov 2026 (kept for history)
 
 Phase 1 (S1–S13) is built on main: the teardown bug fixes, parent mode, child-assisted setup, voice in English, Hindi and Marathi, calls, ride home (Uber, Ola, Rapido, Namma Yatri), "Is this safe?", "Ask family", family settings with usage export, day-3 / day-7 feedback, and the Privacy screen. 237 JVM tests pass (about 20 s warm). A debug APK is ready to sideload. There is no Play Store release yet.
 
@@ -41,7 +47,7 @@ UX sprint 2 (added 2026-11-11): a 3 / 5 / 8 s call countdown, one pair of words 
 
 Global direction (2026-11-12): the product is global and language-pluggable; Marathi in Pune stays the beachhead. The language and country registries (`Languages.kt`, `Regions.kt`) and the hard-coding audit (`i18n-architecture.md`) are the first step.
 
-Still ahead: Pankaj's real-phone test, a native Hindi and Marathi review of the strings, release prep (signed AAB, upload key Pankaj keeps, privacy policy URL, Data safety form), and the 14-day Play closed test with 12 testers (6 parent-child pairs). The Play Console fee needs Pankaj's yes.
+Still ahead as of 1 Dec 2026: confirm `d7b9a89` on the tester phones and collect remaining crash details; a native Hindi and Marathi review of the strings; release prep (signed AAB, upload key the founder keeps, privacy policy URL, Data safety form); and the 14-day Play closed test with 12 testers (6 parent-child pairs), no earlier than about 9 Dec 2026. The Play Console fee needs the founder's yes. Feature freeze: bug fixes only until assumption #1 in `plan.md` passes.
 
 Quick-commerce ordering by voice (Blinkit, Instamart, Zepto placing an order or paying) is deferred: none of those apps has a public ordering API, and Play Accessibility policy blocks driving other apps on the user's behalf. Near home opens the chosen app instead (or Maps, or the Play Store).
 

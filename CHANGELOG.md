@@ -4,6 +4,13 @@ All notable changes to Nexus. Dates are IST.
 
 ## [Unreleased]
 
+### Docs handoff for a new engineer or coding agent (2026-12-01)
+- `AGENTS.md` is now the entry point (read order, setup, verify, priorities, guardrails). The previous root file was a leftover web-prototype sandbox contract and was replaced. `CONTRIBUTING.md` points at it.
+- New: `docs/architecture.md` (module map and data flow) and `docs/ride-price-compare-2026-11-25.md` (do not copy Paxi; later offline Pune RTA meter estimate).
+- `docs/plan.md` and `docs/decisions.md` now include the mid–late November weekly reviews, the feature freeze, the first testers, and the ride-price decision. README, `android/README.md`, vision, design, testing, roadmap and metrics were brought in line with `d7b9a89` (532 JVM tests, no CI, arm64-only sideload note).
+- Metrics report scripts and docs no longer hard-code a path to the read token. Use `METRICS_TOKEN` or `METRICS_TOKEN_FILE`. No product behaviour change.
+- Re-recorded 4 Roborazzi goldens that still showed the pre-23-Nov compact language chips (`family_settings_en`, `ux2/countdown_setting_360_mr`, `ux2/setup_step1_360_mr`, `ux2/setup_step1_360_mr_fs20`). `testDebugUnitTest` had stayed green; only `verifyRoborazziDebug` caught the drift.
+
 ### QA pass after the first parent use: medicine alarms really ring, lock screen stays locked (2026-11-25)
 End-to-end QA of d62e5b8 on Android 10 and 14 emulators and the JVM suite, after Pankaj's parents reported bugs.
 - **Medicine alarms never rang when Nexus was closed.** The alarm opened the activity directly, which Android 10+ blocks as a background start, and on Android 14 `setAlarmClock` also needs "Alarms & reminders" (off by default), so it threw and nothing was set. Now the alarm goes to a receiver that posts a full-screen notification (sound, wakes the screen, shows the medicine card over the lock screen, which then speaks). If notifications or exact alarms are off, the medicine section says so with one **Allow alarms** button.

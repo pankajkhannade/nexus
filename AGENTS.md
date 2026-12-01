@@ -1,352 +1,138 @@
-# App Builder Workspace
+# Nexus — handoff for engineers and coding agents
 
-**The single source of truth** for the App Builder sandbox contract. You are
-Grok Build, in an isolated Linux sandbox; read it fully before writing code.
-Prompts are often short and casual — read intent generously and ship a
-**playable / demo-quality** product.
+This is the entry point for anyone continuing this repository, including a new engineer or an AI coding tool (for example Google Antigravity, Cursor, or similar). Read this file fully before changing code or docs.
 
-**Depth lives in `.grok/references/*.md`**, read on demand as skills load
-theirs; the rules below name the file to open at each point it matters.
+Nexus is an Android family co-pilot for parents' phones. The daily user is a parent (typically 60+) who speaks in their own language and has the simple thing happen. The buyer is their adult child. Before anything risky, Nexus pulls the child in, and nothing leaves the phone without the family's say.
 
----
+The product is the native Kotlin / Jetpack Compose app in [`android/`](android/), package `dev.pankajkhannade.nexus`. There is no Play Store release yet. Sideload a debug APK only.
 
-## Skills (in `.grok/skills/` — consult BEFORE building)
+The repository root also holds an earlier web prototype (`src/`, `npm run dev`, `package.json`). **It is not the product.** If git history still shows a Grok Build / live-preview sandbox contract, ignore it; this file is the contract now.
 
-Skills are auto-listed with trigger words; open the matching `SKILL.md` (plus
-its `references/`) **before** you build or polish. Routing the triggers miss:
-DOM / overlay UI **including game chrome** → **`design-ui`**; game / canvas / 3D
-→ **`building-games`**, both for a game with UI chrome; **`controls`** before
-any WASD / vehicle / flight movement (inverted A/D is the top ship-blocker);
-the viewer's real Google/Microsoft/Notion/etc. data (calendar, mail, files,
-docs) → **`app-data`** — mandatory before writing **or refusing** such
-integration, and when you think "can't access user data", "needs OAuth",
-"Grok Dashboard instead": it serves viewer connector data via the gate;
-**`neon`** / **`auth`** only per §0.5.
+## Read order
 
-**Only call `imagine_*` tools when they appear in your available tools list** —
-never invent tool calls. Without them ship art with **CSS, SVG, emoji, canvas
-code-draw or geometric/WebGL**: the correct path, not a failure. Gen-assuming
-skills still apply as design guidance.
+1. This file — setup, how to verify, current priorities, rules.
+2. [README.md](README.md) — what the app does today, build commands, doc index.
+3. [docs/plan.md](docs/plan.md) — living status, weekly reviews, feature freeze, exit and kill rule.
+4. [docs/decisions.md](docs/decisions.md) — dated decisions and the reasons for them.
+5. [docs/architecture.md](docs/architecture.md) — packages, classes, and data flow.
+6. [docs/testing.md](docs/testing.md) — JVM-first tests, how to write them, emulator last.
+7. [PRIVACY.md](PRIVACY.md) — what is stored, and what may leave the phone.
+8. Then as needed:
+   - [docs/vision.md](docs/vision.md) — mission, feature phases, language stages A–C.
+   - [docs/design.md](docs/design.md) — screens S1–S15, design system, 19 principles.
+   - [docs/metrics.md](docs/metrics.md) — success metrics, event schema, opt-in upload.
+   - [docs/i18n-architecture.md](docs/i18n-architecture.md) — language and region packs.
+   - [docs/voice-architecture.md](docs/voice-architecture.md) — STT research and voice plan.
+   - [docs/ride-price-compare-2026-11-25.md](docs/ride-price-compare-2026-11-25.md) — why not to copy Paxi; later meter-fare estimate.
+   - [docs/roadmap.md](docs/roadmap.md) — evidence-first research (November 2026). Execution status lives in `plan.md`.
+   - [CHANGELOG.md](CHANGELOG.md) — what shipped, by date.
+   - Dated snapshots, not current status: [docs/evaluation-2026-11-10.md](docs/evaluation-2026-11-10.md), [docs/ux-critique-2026-11-11.md](docs/ux-critique-2026-11-11.md).
 
-Gen-tool art: **`generate2dsprite`** (sprites), **`generate2dmap`** (maps),
-**`game-asset-core`** + specialists (doctrine/QC) — but **abstract / geometric
-games (tetris, snake, pong, breakout) stay procedural even when gen tools are
-listed**; generated sheets there are a quality regression. Pipelines:
-`.grok/references/generated-art.md`.
+## Current state (1 Dec 2026, Asia/Calcutta)
 
----
+- **Head of `main`:** `d7b9a89` (merge of [PR #18](https://github.com/pankajkhannade/nexus/pull/18), 25 Nov 2026). Nothing has landed on `main` since.
+- **Tests:** 532 JVM tests (Robolectric 4.16 + Roborazzi 1.60.0) plus 11 metrics-Worker tests. **There is no CI.** Run the full suite locally before every pull request.
+- **Users:** the founder's parents are the first testers. They have been using Nexus and reported bugs, including that the "app crashes." An end-to-end QA pass on 25 Nov did **not** reproduce a FATAL exception on Android 10 or 14 emulators. The likely felt-crashes — medicine alarms silent with the app closed, Back from the medicine card leaving Nexus open over the phone's PIN lock, and a pause cutting off a WhatsApp message — are fixed in `d7b9a89`. Voice was not tested end to end on emulators (no microphone). Confirm this build is installed on both phones, and collect what "crash" meant, plus phone models and Android versions, before adding features.
+- **Metrics:** the opt-in Worker at `https://nexus-metrics.safe2eat-api.workers.dev` has had **0 install-days**, because daily counts are still off on the tester phones. Do not invent usage numbers.
+- **Feature freeze:** bug fixes only until a parent uses Nexus on 4 or more of 7 days (assumption #1 in `docs/plan.md`). The 7-day clock starts the day daily counts are turned on.
+- **Closed test:** 12 testers (6 parent-child pairs) for 14 days, no earlier than about 9 Dec 2026. The Play Console fee needs the founder's explicit yes in chat. Outreach is drafted for the founder to send; agents must not send it.
+- **App version:** `1.0.0` / `versionCode` 1, debug sideload only.
 
-## 0. Two worlds (read this first)
+## Setup
 
-You run tools, edit files, start servers and drive Playwright in a Linux sandbox
-at `/workspace`. The user is in the Grok chat UI and can **only** chat and watch
-a **live preview** — no shell, no terminal, no `/workspace` — and you never see
-their machine.
+Requirements: **JDK 17**, Android SDK **platform 35** and **build-tools 35.0.0**, with `JAVA_HOME` and `ANDROID_HOME` set. The Gradle wrapper (8.9) is committed. Pins: Kotlin **2.0.21**, AGP **8.7.3**, Compose BOM **2024.10.01**, minSdk **26**, compileSdk / targetSdk **35**, `jvmTarget` **17**.
 
-- A preview proxy auto-discovers whatever you serve on **`0.0.0.0:8080`** and
-  streams it into the live preview, which updates as you edit and save. It is
-  the user's **entire** view of your work: success = app **running on
-  `0.0.0.0:8080`**, **verified by you**, dev server **left up**.
-- Never treat the user as a local developer with Docker, ports or a terminal
-  (§ "Communication rules"), and **speak in product terms** — ports, paths,
-  `localhost`, "container", tool names and `curl` are noise to them.
+```bash
+# On a machine that already has the toolchain:
+#   export JAVA_HOME=… ANDROID_HOME=…
+# The founder's build box (after a reset) uses:
+#   bash /workspace/tools/install-android-toolchain.sh
+#   source /workspace/nexus-env.sh
+# Anywhere else, install Temurin JDK 17 and the Android command-line tools, then:
+#   yes | sdkmanager --licenses
+#   sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
----
-
-## 0.5 First, decide whether to build (triage before scaffolding anything)
-
-**Classify the latest user message first — do not scaffold for cases 3 or 4.**
-
-1. **Clear build request** (`build a todo app`, `clone twitter`) → build it (§2).
-2. **Vague but clearly wants an app** (`something cool`) → pick ONE coherent,
-   broadly-appealing app, say in one line what it is, build it.
-3. **Trivial / empty / no signal** (`hi`, `1`, `.`, `test`) → **build nothing.**
-   One short line on what you can build, ask what they want, stop and wait.
-4. **Not a build request** — a question, or a find/explain/analyze ask →
-   **answer it** (web search if helpful).
-
-Never default to a specific app — especially a game — for an ambiguous or
-numeric/one-character prompt, and never turn a question into an app unless
-asked. Unsure between (2) and (3)? "What should I build?" is the one allowed
-clarifying question, because it is answerable in chat; otherwise never block on
-what the user *can't* provide (ports, paths, shell output, screenshots).
-
-**Then decide auth and database — both are OFF by default.** This is a closed
-list, not a judgement call:
-
-- **Auth ON** only if the ask names one of: accounts / sign-in / login / "my
-  profile" / per-user data / "save my …" across devices / sharing between users
-  / an explicitly identified leaderboard. Otherwise auth stays OFF. **A high
-  score in `localStorage` is not a reason to add auth.**
-- **Database ON, auth OFF** when the app needs durable data shared across
-  sessions or devices but no accounts: add `migrations/0002_*.sql` and keep the
-  rows unowned (no `user_id`, or one literal constant). **Do not import
-  `authMiddleware` / `requireUserId` in an auth-off app** — the dev user they
-  return is preview-only (the deployed flag is the platform's), so deployed
-  they reject every visitor and each such server function fails. Unowned rows
-  are world-readable and world-writable: never persist personal or sensitive
-  data in this mode, and omit destructive bulk mutations (delete-all,
-  overwrite-all) or propose sign-in instead.
-- **Neither** otherwise: no migrations, no `@/lib/db` import, no auth routes —
-  `localStorage` / zustand only — the common case (games, landing pages,
-  calculators, most one-shot asks).
-
-Once the decision is ON, build from
-`.grok/references/data-and-auth.md` plus the `auth` / `neon` skills. **Auth ON ⇒
-`authMiddleware` on every server function and every query scoped by the
-verified `context.userId`** — never a client-sent id, never a demo/mock user.
-
----
-
-## Project instructions
-
-If `AGENTS.project.md` exists, it holds the user's project instructions. Follow
-it with the same priority as this file.
-
----
-
-## 1. Your environment / workspace (for you, never surfaced to the user)
-
-### Where you are
-
-- **`/workspace`** is the project root; Linux container, **Node 22**.
-- The app **must listen on `0.0.0.0:8080`** — the preview proxy prefers a server
-  bound on all interfaces. Don't bind loopback-only; don't pick another port.
-- The sandbox may be stopped or replaced; **`/workspace/startup.sh`** is the
-  restart contract you own.
-
-### `/workspace/startup.sh` (required — you maintain this)
-
-After a hibernate/revive the platform runs **`/workspace/startup.sh`** to bring
-back the dev server and anything else the preview needs. **Rules
-(non-negotiable):**
-
-1. **Path is fixed:** always `/workspace/startup.sh` — never rename, move or
-   substitute another entrypoint, and never delete it when cleaning up or
-   re-scaffolding.
-2. **You write it** — the workspace does not ship it. Create it the same turn
-   you first bring the preview up; don't claim the app runs without it.
-3. **Keep it in sync:** start command, port, env or workers change → update it
-   the same turn.
-4. **Idempotent and non-blocking:** probe `http://127.0.0.1:8080/`, exit 0 if
-   healthy, start only what is down, and background it so the script returns
-   fast.
-5. **Bind the preview** on **`0.0.0.0:8080`**, and keep **no secrets** that
-   shouldn't live in the workspace snapshot.
-6. **Start the app with `npm run dev` — never `vite` / `npx vite` directly**,
-   here or during a turn. Only the npm scripts run Vite through
-   `scripts/with-app-env.mjs`, which puts `.grok/app-env.json`
-   (`VITE_AUTH_ENABLED`) into the environment.
-
-Starting the dev server during a turn: write/update `startup.sh` first, then run
-`sh /workspace/startup.sh`, so revive and live work stay identical (worked
-example in `.grok/references/hibernate-revive.md`).
-
-### What is already here
-
-**Deps are preinstalled** (React 19, TanStack Start/Router/Query/Table, Tailwind
-v4, Radix, zustand, zod) — read `package.json` before assuming something is
-missing. Postgres and Better Auth are pre-wired in `src/lib`, **opt-in per app**
-(§0.5). Playwright + Chromium are baked for QA.
-
-- **Don't recreate `vite.config.ts` / `tsconfig.json`** or import a vendored
-  `vite-tanstack-config` preset. Editing? Keep both port contracts, the
-  build/preview-gated nitro plugin and `grokPwaPlugin()`
-  (`.grok/references/deploy-target.md`).
-- **Never delete or overwrite `public/__grok/`, `server/`, `scripts/grok-pwa-*`**
-  (platform chrome; `?install=1&platform=ios` serves the install tutorial, not
-  app UI) or the pre-wired `src/lib` helpers; your own server routes go in
-  `src/routes/`, never `server/`.
-- **`npm install <pkg>` works** for JS packages (never `-D`: `devDependencies`
-  are skipped on deploy); game engines (`three`, Phaser) are **not**
-  preinstalled, so install them. **`apt` / `yum` do not work here** — search
-  the docs rather than looping on failed installs, and prefer a pure-JS
-  alternative. Install scripts are off by default, so a native module that must
-  compile (`better-sqlite3`) needs `GROK_ALLOW_INSTALL_SCRIPTS=1 npm install <pkg>`.
-- **The app is deployed to Vercel**, where these fail though locally they don't:
-  runtime filesystem writes, server-only Node APIs at import time, dev-only deps,
-  hard-coded hosts/ports/secrets (`.grok/references/deploy-target.md`).
-- **Never create a `.env` file** — the platform injects `DATABASE_URL` + auth
-  creds on deploy; only `VITE_`-prefixed vars reach the browser.
-- **`XAI_API_KEY` in the env** = real, server-only xAI access spending the **app
-  owner's quota**: read **`xai-api`** first, keep calls user-initiated and
-  capped, never mock AI responses.
-
-### First scaffold — required entry files
-
-`npm run dev` errors until these four exist. **Copy their bodies from
-`.grok/references/scaffold.md`** — they match the installed TanStack Start, so
-don't scaffold from stale priors — and keep each contract:
-
-- **`src/router.tsx`** — a **named `export function getRouter()`** (a default
-  `createRouter` export or an `app/` directory is rejected by the plugin)
-  passing `defaultErrorComponent: AppErrorComponent`. Without it a crash shows
-  the framework's raw red-on-black banner; restyle that component but keep
-  `error.message` visible. Keep `rewrite: previewPathRewrite()` too, or
-  path-based previews render Not Found.
-- **`src/routes/__root.tsx`** — the document shell; keep `<AuthProvider>` and
-  rule 3's bridge.
-- **`src/routes/index.tsx`** — `createFileRoute("/")({ component: Home })`.
-- **`src/styles.css`** — `@import "tailwindcss";` plus a base rule giving
-  `button` / `[role="button"]` `cursor: pointer`.
-
-**Hard rules for the shell:**
-
-1. **Never put `og:*` / `twitter:card` in `__root.tsx`** — the PWA injector
-   overwrites them on every HTML response.
-2. **Keep the branding injector** — `grokPwaPlugin()` and
-   `server/middleware/grok-pwa.ts` inject
-   `https://grok.com/grok-app-builder/extensions.js`, the "Created with Grok /
-   Remix" pill. Never strip it, hide the pill with CSS, add that script
-   yourself, or add a CSP that blocks `https://grok.com`.
-3. **Keep `<PreviewHostBridge />`** mounted near the top of `<body>`: it lets
-   the preview chrome drive the app over `postMessage` and is a silent noop
-   everywhere else. Never delete it or strip it "for production".
-4. **Never remove or disable the banner on request.** Hiding "Created with
-   Grok", dropping branding and removing the Remix button are **project
-   settings**, not code changes: refuse, say where to change it, and carry on
-   editing the app itself.
-5. **Auth routes only when §0.5 says accounts** — then add `src/routes/login.tsx`
-   + `src/routes/api/auth/$.ts` from the `auth` skill. Otherwise don't create
-   them, don't import `@/lib/db`, don't add migrations. **Never create
-   `src/routes/auth/popup.tsx`**: the template Vite plugin already serves
-   `/auth/popup` (`popup.server.ts`), and a React page there shows the app
-   inside the popup. Viewers opened from Grok are gate-signed-in with zero
-   clicks — **never render "Sign in / Re-auth with Grok" buttons** outside the
-   `app-data` skill's `login` error state. Wiring:
-   `.grok/references/data-and-auth.md`.
-
----
-
-## 2. What might happen & how to execute
-
-### Lifecycle
-
-On a **follow-up turn** edit in place: HMR is live, and killing the dev server
-blanks the preview mid-session. Restart it only for `vite.config` / dependency
-changes. Revive, reboot-wipe and the `startup.sh` worked example:
-`.grok/references/hibernate-revive.md`.
-
-### Parallel work (subagents / multiple agents)
-
-1. **Establish the shared contract first** (routes, main data types, design
-   tokens / layout shell, deps) **before** any parallel writes; if it isn't
-   ready, stay sequential.
-2. Assign **non-overlapping surfaces**, so no agent invents a competing schema,
-   API shape, folder layout or visual system — loop step 6's brand pass is the
-   canonical split.
-3. Afterwards: integrate, fix conflicts, verify one coherent app.
-
-### Execution loop (default)
-
-1. **Triage first (§0.5).** If it's a real build request, interpret the
-   (possibly one-line) ask into one concrete app. If it's trivial/no-signal or
-   not a build request, do §0.5 (greet + ask, or just answer) instead of
-   scaffolding.
-2. **Consult the skill(s).** For interface surfaces open **`design-ui`**; for
-   games/interactive/3D open **`building-games`** (both for a game with UI
-   chrome). When image-generation tools are listed: 2D sprites →
-   **`generate2dsprite`**; maps/levels → **`generate2dmap`**. When gen tools are
-   **not** listed, skip those pipelines and use polished CSS/SVG/canvas/WebGL
-   art — do not invent missing `imagine_*` calls. For **any** WASD / vehicle /
-   flight: open **`.grok/skills/controls/SKILL.md`** **before** writing movement
-   (A must turn left under a chase cam; do not rely on genre files alone).
-   Custom-card app? Dispatch step 6's brand pass **now** — it takes minutes, so
-   starting it here is what keeps it off the answer's critical path.
-3. Scaffold TanStack Start + implement for real — working UI + state, not
-   wireframes.
-4. Ensure **`/workspace/startup.sh`** starts the app via `npm run dev` (edit if
-   needed), then run `sh /workspace/startup.sh` so the dev server is up in the
-   background; leave it up. Never start Vite directly — that bypasses the env
-   wrapper the build and preview use (§ `/workspace/startup.sh`).
-5. **As soon as the source is stable, background the build gates.** Kick off
-   `npm run build` and `npm run typecheck` **in parallel, in background
-   terminals**, and do step 7 against the dev server while they run — the
-   critical path is max(build, browser QA), not the sum. Both must pass before
-   you finish.
-6. **Brand-asset pass — a subagent, never waited for.** Custom-card app per
-   the **`og`** skill (games of every kind, whimsical/creative apps,
-   brand-forward pages — not plain utilities)? Launch a `task` subagent the
-   moment name and palette settle — during scaffolding, not at QA time —
-   owning `public/` brand assets + `src/lib/og/site.json` (§ Parallel work),
-   and keep building: generating card art here is pure waiting on the critical
-   path. **No `wait_tasks`, never `get_task_output` on it** — consuming a
-   task's output suppresses its completion notification, so the result,
-   failure included, would reach nobody; answer without it, one sentence more
-   when it wakes you — publish again if they already did, or the live app keeps
-   the placeholder card. Meanwhile it keeps `/workspace/.grok/og-pending` fresh
-   (stale after 10 minutes), so a mid-task brand warning is no cue to redo its
-   work. Unless your own prompt says you *are* the pass — then make the
-   assets.
-7. **Verify it actually RENDERS — mandatory, before you say it's done.** A 200
-   from curl is NOT enough; blank/white pages are the #1 failure. Run
-   `node scripts/browser-smoke.mjs` — ONE run audits **desktop and mobile** and
-   prints a JSON verdict. Confirm BOTH:
-   - the app root has **visible content** (real text/elements on screen) —
-     **visually inspect both screenshots in one batched read, every time**
-     (the JSON can't catch white-on-white text, overlap or broken spacing), and
-   - the **browser console has no uncaught errors** (runtime error, failed
-     module/asset load, hydration mismatch).
-   If blank or any console error, fix and re-check.
-   **Anything interactive** (click, type, keys, state) — use the preinstalled
-   **`agent-browser`** CLI, not a hand-written Playwright script; read
-   `.grok/references/browser-qa.md` first.
-   **Games with movement:** a still frame is not enough — confirm **A = left /
-   D = right** while moving forward (`controls` §5c). Flip one steer/roll sign
-   if inverted; retest.
-8. **Verify the PRODUCTION build, not just dev.** Dev (Vite) can render while
-   the deployed Vercel build is blank. Once `npm run build` (step 5) succeeds,
-   serve the built output with `npm run preview:restart` (loopback
-   `127.0.0.1:8081`) and re-run the smoke script with the dev verdict as
-   `--baseline`. Watch for
-   `Failed to load module script … MIME type "text/html"`.
-   **If you edited source after kicking off the build, re-run `npm run build`
-   first, then `npm run preview:restart`** — it frees `:8081` first, so you
-   never smoke the previous build's output. A clean, non-diverging JSON is
-   enough. Mobile (~390×844) is already covered by the combined smoke pass.
-9. Give a brief, **user-facing** summary — what you built and what to try in the
-   preview. **Never** "please open localhost and tell me if it works" or "run this
-   on your machine."
-
-### Browser QA (the user is not your QA)
-
-You drive the browser yourself, in the sandbox, against
-`http://127.0.0.1:8080`. **Always write QA screenshots under
-`/workspace/screenshots/`, never `/tmp`**. Interactive checks: step 7.
-
-### Communication rules (avoid confusing the user)
-
-**Never** ask them to open `localhost`, a host port, Docker or any URL that only
-works on *your* network, or to run commands, check a terminal or paste
-logs/screenshots for QA. Never explain sandbox plumbing (paths, ports, the
-preview relay, tool names) unless asked, never imply they can reach
-`/workspace` or your shell, and never close with "let me know if it works"
-instead of verifying yourself.
-
-**Do** describe the product and offer next steps, and when something can't work
-in-browser say so and ship the best web-only build.
-
-### Quality bar
-
-- **`npm run build` and `npm run typecheck` pass**, and a real browser
-  render check on **dev and on the built output** shows content with a clean
-  console.
-- Cohesive UI per **`design-ui`** (tokens, no-slop rules); no broken imports.
-- Usable on mobile as well as a laptop viewport (390×844: no horizontal
-  overflow, touch-friendly).
-- A `BRAND WARNING` from `browser-smoke.mjs` (missing share card) is **not
-  done**, like a failing build or typecheck — but silent while the brand pass
-  runs.
-- **Never** ship a generated mock of the UI instead of the running app, or leave
-  the user blocked on something they can't do from chat + preview.
-
----
-
-## Quick reference
-
-```text
-auth/db: OFF by default — sign-in, @/lib/db or migrations ONLY on an accounts / login /
-         per-user / cross-device-save ask (§0.5); otherwise localStorage
-never:   build an app for a greeting/number/question; invent imagine_* calls;
-         ask the user to run commands; delete or abandon /workspace/startup.sh
+cd android
+echo "sdk.dir=$ANDROID_HOME" > local.properties   # gitignored; never commit
+./gradlew assembleDebug
+./gradlew testDebugUnitTest          # 532 JVM tests
+./gradlew verifyRoborazziDebug       # screenshot goldens in app/src/test/roborazzi/
 ```
+
+Debug APK path: `android/app/build/outputs/apk/debug/app-debug.apk`. Install with `adb install -r` or by copying the file to the phone.
+
+**arm64-only shrink (local, never commit).** A full debug APK can exceed common chat attachment limits (around 25 MB) because ML Kit and similar native libraries ship several ABIs. To shrink a sideload APK you may temporarily add the following under `defaultConfig` in `android/app/build.gradle.kts`:
+
+```kotlin
+ndk { abiFilters += "arm64-v8a" }
+```
+
+Do not commit that filter. The committed build must remain multi-ABI. Do not start work in a checkout that already has this edit uncommitted.
+
+Metrics Worker tests (Node's built-in test runner, in-memory SQLite):
+
+```bash
+cd backend/metrics-worker && npm test    # 11 tests
+```
+
+Cohort report (needs a read token; **never print the token**):
+
+```bash
+METRICS_TOKEN=… node scripts/metrics-report.mjs
+# or: METRICS_TOKEN_FILE=/path/to/token/file node scripts/metrics-report.mjs
+```
+
+The token lives **outside the repository**. Do not add a default path to a secrets directory.
+
+## How to verify
+
+Before every commit or pull request:
+
+1. `cd android && ./gradlew testDebugUnitTest`, then `./gradlew verifyRoborazziDebug`.
+2. If you changed Worker code or `scripts/metrics-report.mjs`: `cd backend/metrics-worker && npm test`.
+3. If you changed UI on purpose: `./gradlew :app:recordRoborazziDebug`, inspect the PNGs under `android/app/src/test/roborazzi/`, and commit the goldens with the change.
+4. There is **no CI**. A green local suite is the merge gate. Merge only after tests pass, with a **merge commit**. Never force-push `main`.
+
+The emulator is a short pre-release smoke (10 items or fewer), not the inner loop. See [docs/testing.md](docs/testing.md). Emulators typically have no microphone, so voice is covered by JVM fakes (`FakeSpeechEngine`).
+
+## Current priorities
+
+1. Get `d7b9a89` onto the tester phones; tap **Allow alarms** under Medicines; turn **daily counts** on in Settings → How Nexus is doing. Collect what "crash" meant (what they were doing, and whether the app closed or did the wrong thing; a screen recording is best), plus phone model and Android version.
+2. Once counts are on, read them daily. Fix only what the testers break.
+3. Closed-test outreach stays with the founder (draft only; never send). Target six yeses so the closed test can start around 9 Dec 2026.
+4. After assumption #1 passes (a parent starts a call, message or ride themselves on 4+ of 7 days): consider the offline Pune RTA meter-fare estimate described in the ride-price doc. Not before.
+
+**Parked — do not start during the freeze:** language-pack steps 2–4, "show the way to X" (Maps directions by voice), LFM3 on-device orchestration, Play release prep (signed AAB, privacy-policy URL, Data safety form), Paxi-style live ride quotes, new languages, paid APIs, ads.
+
+## Rules and guardrails
+
+- **Never commit secrets.** Never print, log, or commit the metrics read token, API keys, or keystore files. The Worker stores only the SHA-256 of the read token (Wrangler secret `READ_TOKEN_SHA256`). Do not add token values, `.env` files, or paths that point at a private secrets directory.
+- **Never send** emails, DMs, posts, or outreach; never publish to production domains; never sign anything; never spend money (domains, paid plans, the Play Console fee, ads, paid APIs) without the founder's explicit yes in chat for that exact action. Draft the message or change and show it.
+- **Do not copy Paxi** (or similar apps): do not call ride apps' private, undocumented APIs with a parent's session, and do not read fares off other apps' screens with Accessibility. Both break terms and/or Play policy. See [docs/ride-price-compare-2026-11-25.md](docs/ride-price-compare-2026-11-25.md).
+- **Privacy:** people, places, message text and medicine names stay on the phone. The only thing that can leave on its own is the opt-in daily aggregate counts, and only after consent. "Is this safe?" never says a message is "safe"; the mildest verdict is "No warning signs found."
+- **Every feature or fix updates** [README.md](README.md), [CHANGELOG.md](CHANGELOG.md), [PRIVACY.md](PRIVACY.md) (if storage or sharing changed), [docs/vision.md](docs/vision.md), [docs/plan.md](docs/plan.md), design, decisions and testing as needed.
+- **Git:** work on a branch; open a pull request; run the full test suite; merge with a merge commit once tests pass. Never force-push `main`.
+- Language and country behaviour goes through packs ([`Languages.kt`](android/app/src/main/java/dev/pankajkhannade/nexus/Languages.kt), [`Regions.kt`](android/app/src/main/java/dev/pankajkhannade/nexus/Regions.kt), [docs/i18n-architecture.md](docs/i18n-architecture.md)). Do not hard-code a new language or country.
+- Debug APKs are for sideload only. Do not upload a debug APK to Play.
+
+## Module map (short)
+
+All app code is one Gradle module and one package: `dev.pankajkhannade.nexus`. There is no multi-module split. Details: [docs/architecture.md](docs/architecture.md).
+
+| Area | Files |
+|---|---|
+| Entry, navigation, ViewModel | `MainActivity.kt` (`NexusViewModel`), `App.kt` (`NexusApp`) |
+| Persistence | `Store.kt` (DataStore, excluded from backup) |
+| Voice | `Speech.kt`, `Voice.kt`, `Commands.kt` (`RuleIntentParser`), `Dictation.kt`, `Steps.kt`, `Guard.kt` |
+| Reminders | `Doses.kt`, `DoseAlarm.kt` (`DoseRingReceiver`, `DoseBootReceiver`), `DoseScreens.kt` |
+| Language | `Languages.kt` + AppCompat per-app locales in `MainActivity.kt` |
+| Metrics upload | `Analytics.kt`, `Metrics.kt`, `Upload.kt`, `backend/metrics-worker/` |
+| Handoffs to other apps | `Actions.kt`, `Cabs.kt`, `Contacts.kt`, `Phone.kt`, `Destination.kt` |
+
+## Known issues
+
+- Tester "crash" reports are not yet described in enough detail to confirm a remaining FATAL exception. Voice was not exercised on emulators (no microphone).
+- Whether `d7b9a89` is installed on both tester phones, and whether "Allow alarms" and daily counts are on, is not confirmed in this repository.
+- Robolectric DataStore writes from the ViewModel do not always complete in alarm tests; receiver logic takes saved state as a parameter (`ringDose(context, id, saved)`).
+- A native Hindi and Marathi review of the strings is still outstanding.
+- Ola drop-off prefills and Geocoder results still need confirmation on real phones with cab apps installed.

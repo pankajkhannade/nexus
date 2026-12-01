@@ -1,8 +1,10 @@
 # Nexus roadmap: evidence first (2026-11-10)
 
+> Status as of 1 Dec 2026: this is the evidence and competitor research that shaped the plan. **Execution status, the feature freeze, and what is parked live in `docs/plan.md`.** Do not start Now/Next items from this file during the freeze (bug fixes only until assumption #1 passes). Ride-price research is in `docs/ride-price-compare-2026-11-25.md`. Handoff: `AGENTS.md`.
+
 Owner ask (Pankaj, 2026-11-10): "critically now think the gaps and the customer needs and basis detailed research from customer pain points from competitors are solving and reddit or such similar forums are mentioning, provide me a roadmap what needs to be build now".
 
-Scope: Nexus is an Android family co-pilot for Indian parents aged 60+ on Rs 10-25k phones. The payer is the adult child (25-40) in another city or country. Built: parent mode, voice calls, dictated WhatsApp/SMS, ride home, Near home, "Is this safe?", Ask family, child-assisted setup, usage export, feedback cards, privacy. In progress: voice cut-off fix, phone-book contact matching, rides to any destination, voice-architecture and remote-help research.
+Scope: Nexus is an Android family co-pilot for Indian parents aged 60+ on Rs 10-25k phones. The payer is the adult child (25-40) in another city or country. Built: parent mode, voice calls, dictated WhatsApp/SMS, ride home, Near home, "Is this safe?", Ask family, child-assisted setup, usage export, feedback cards, privacy. Those voice-cutoff, phone-book and ride-anywhere items shipped on 10 Nov 2026; medicine reminders and the language switch shipped on 23 Nov; the alarm/lock/WhatsApp QA pass shipped on 25 Nov (`d7b9a89`). Current status is in `plan.md`.
 
 ## Summary
 

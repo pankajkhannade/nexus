@@ -1,3 +1,5 @@
+> Dated snapshot (10 Nov 2026). The bugs listed here were the Phase 1 starting point and have been fixed. Current status is in `docs/plan.md`.
+
 # Nexus evaluation (commit 7fd6d17), Nov 10 2026
 Full teardown was shared with Pankaj as a private page; key findings below.
 Not built (no JDK/SDK on box, no gradlew, no tests). Static read only.
