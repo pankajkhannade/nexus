@@ -1,9 +1,9 @@
 # Nexus design document: parent mode revamp (Phase 1)
 
-Date: 2026-11-10. Author: Founder CEO (Grok Bot) for Pankaj Khannade.
-Base: commit `7fd6d17`, `android/` (Kotlin, Jetpack Compose, Material 3, minSdk 26, targetSdk 35).
-Reads with: `docs/vision-phases.md` (vision and phases), `docs/evaluation-2026-11-10.md` (bug teardown), `docs/decisions.md`.
-Status: proposal. Static code read only, nothing tested on a phone yet. The Hindi and Marathi copy is a first draft and needs review by a native speaker before testers see it.
+Date: 2026-11-10; status updated 1 Dec 2026 (Asia/Calcutta).
+Base: originally commit `7fd6d17`, `android/` (Kotlin, Jetpack Compose, Material 3, minSdk 26, targetSdk 35).
+Reads with: `docs/vision.md` (vision and phases), `docs/evaluation-2026-11-10.md` (bug teardown), `docs/decisions.md`, `docs/plan.md` (current execution status).
+Status: this design has been implemented through Phase 1, S14/S15, and UX sprints 1–2. It is the living design record, not an untested proposal. A native Hindi and Marathi review of the strings is still outstanding. Principles in §3.8 are the standard for new screens. Current product status is in `docs/plan.md`; new contributors start at `AGENTS.md`.
 
 ---
 

@@ -1,7 +1,11 @@
 # Nexus testing playbook
 
-Last updated: 10 Nov 2026 (IST). Owner: whoever is building Nexus. Rule: **fast tests first, always.**
+Last updated: 1 Dec 2026 (Asia/Calcutta). Owner: whoever is building Nexus. Rule: **fast tests first, always.**
 The emulator is the last step, never the inner loop.
+
+As of `d7b9a89` the JVM suite is **532 tests** (logic + Robolectric 4.16 Compose UI + Roborazzi 1.60.0 goldens), plus **11** metrics-Worker tests (`cd backend/metrics-worker && npm test`). **There is no CI.** Run `./gradlew testDebugUnitTest` and `./gradlew verifyRoborazziDebug` from `android/` before every pull request. Merge only with a green local suite.
+
+The timing table below was measured on 10 Nov 2026 with 134 tests. Absolute times grow with the suite; the shape is the same: one ~8 s Robolectric fork, then cheap tests. Warm full runs are still tens of seconds, not minutes.
 
 ## Why this changed
 
@@ -297,6 +301,14 @@ How to run it without wasting time:
 - Firebase Test Lab quotas and pricing: https://firebase.google.com/docs/test-lab/usage-quotas-pricing
 - Gradle performance, configuration cache, build cache, test filtering: https://docs.gradle.org/current/userguide/performance.html · https://docs.gradle.org/current/userguide/configuration_cache.html · https://docs.gradle.org/current/userguide/build_cache.html · https://docs.gradle.org/current/userguide/java_testing.html
 - Maestro: https://github.com/mobile-dev-inc/maestro
+
+## Current suite (1 Dec 2026)
+
+- Command, from `android/`: `./gradlew testDebugUnitTest` then `./gradlew verifyRoborazziDebug`. `./gradlew test` is equivalent for host tests (release-variant host tests are off).
+- Notable additions since the 10 Nov playbook: metrics and upload tests, UX sprint 1 and 2 UI and screenshot tests, multi-step and guard tests, language-pack tests, `DoseAlarmUiTest`, `VoiceFuzzTest` (4,000 seeded phrases) and `UnderstoodFuzzUiTest`.
+- Version pins are unchanged: AGP 8.7.3, Kotlin 2.0.21, Robolectric 4.16, Roborazzi 1.60.0 (do not bump Roborazzi past 1.60.0 until Kotlin is 2.3+; see above).
+- There is no GitHub Actions (or other) workflow in this repository. A green local run is the gate.
+- **`testDebugUnitTest` alone does not fail when a screenshot has drifted.** Only `verifyRoborazziDebug` turns on Roborazzi's verify reporter. Always run both. On 1 Dec 2026, 532 unit tests were green and `verifyRoborazziDebug` then failed 4 goldens that still showed the old compact language chips from before the 23 Nov language switch. Those four were re-recorded: `family_settings_en.png`, `ux2/countdown_setting_360_mr.png`, `ux2/setup_step1_360_mr.png`, `ux2/setup_step1_360_mr_fs20.png`.
 
 ## QA pass 2026-11-25
 - `DoseAlarmUiTest`: exact alarms off -> nothing set and "Allow alarms" opens the system page; notifications off -> asked first; the ring posts a full-screen notification and sets tomorrow's ring; opening the card takes the notification down; leaving the card turns show-over-lock off; reboot/update/clock/permission broadcasts reach the receiver.
