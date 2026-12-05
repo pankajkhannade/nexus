@@ -95,7 +95,7 @@ fun NexusApp(model: NexusViewModel) {
                         contactsLauncher.launch(Manifest.permission.READ_CONTACTS)
                     }
                     screen is Screen.ChooseContact -> ChooseContactScreen(model, screen)
-                    screen is Screen.ContactNotFound -> ContactNotFoundScreen(model, screen.name, onSpeak)
+                    screen is Screen.ContactNotFound -> ContactNotFoundScreen(model, screen.name, onSpeak, screen.noAccess)
                     screen is Screen.Message -> MessageScreen(model)
                     model.tryingInSetup -> TryItScreen(model, onSpeak)
                     screen is Screen.Safety -> SafetyScreen(model)

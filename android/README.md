@@ -14,7 +14,7 @@ echo "sdk.dir=$ANDROID_HOME" > local.properties   # gitignored; never commit
 ```
 
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-- There is no CI. Run the JVM suite locally before a pull request (641 tests on 5 Dec 2026).
+- There is no CI. Run the JVM suite locally before a pull request (671 tests on 5 Dec 2026).
 - Do not commit an `abiFilters` restriction. A temporary `ndk { abiFilters += "arm64-v8a" }` under `defaultConfig` may be used locally to shrink a sideload APK; leave the committed file building for all ABIs.
 
 This app does not read other apps' screens and does not call ride apps' private APIs. Google Play rejects accessibility services used to scrape cab fares; those apps also do not share live prices. See [`../docs/ride-price-compare-2026-11-25.md`](../docs/ride-price-compare-2026-11-25.md).

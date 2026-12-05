@@ -310,6 +310,16 @@ How to run it without wasting time:
 - There is no GitHub Actions (or other) workflow in this repository. A green local run is the gate.
 - **`testDebugUnitTest` alone does not fail when a screenshot has drifted.** Only `verifyRoborazziDebug` turns on Roborazzi's verify reporter. Always run both. On 1 Dec 2026, 532 unit tests were green and `verifyRoborazziDebug` then failed 4 goldens that still showed the old compact language chips from before the 23 Nov language switch. Those four were re-recorded: `family_settings_en.png`, `ux2/countdown_setting_360_mr.png`, `ux2/setup_step1_360_mr.png`, `ux2/setup_step1_360_mr_fs20.png`.
 
+## Setup guide and phone-book fixes (2026-12-05)
+
+- 671 JVM tests (+30).
+- `ContactsRealPhoneTest` (pure, 8): the real-phone "not found" causes, each reproduced on 523b3e7 first: pause/extension/semicolon numbers, slash and two-numbers-in-one-field, Devanagari digits (also in `normalizePhone`/`phoneProblem`), `#31#` prefix, respectful endings (काकांना, यांना, कुलकर्णींना, वहिनींना), relation words (मुलाला → "Pankaj Son", never exact), and the ruled-out cases kept as guards (cross-script, emoji, brackets).
+- `FamilySuggestTest` (pure, 5): ranking (starred > relation word > family word > times contacted), no-signal contacts and landlines left out, relation read from the name, skip already-added, max 6; `setupRank` puts APPS before HANDOVER.
+- `SetupGuideUiTest` (Robolectric, 6): Family step asks first when the phone book is off; with it on, suggestions show, one tap + Save adds "Pankaj Son" as Son with Is-this-real, and the row drops out; a fresh grant re-reads the phone book; the apps page sits just before All set, shows ✓/not installed/none with the right consequence, Install opens Play; Change uses the same picker and "Looks right" → All set → saved services; an app installed from the page is picked on return without overwriting the child's pick.
+- `ContactsUiTest` (+2): "Not now" says "not allowed to look" (not "not found") and "Turn on phone book" opens app settings; an empty phone-book read is not cached.
+- `SetupGuideScreenshotTest` (9 goldens in `src/test/roborazzi/setup5dec/`): phone-book ask (mr), suggestions (mr, hi), apps page (mr top and bottom, hi, en, mr at 2.0x), phone book refused (mr). Re-recorded on purpose: `ux2/setup_step1_360_mr`, `ux2/setup_step1_360_mr_fs20`, `ux2/setup_home_pin_found_360_mr`, `ux2/setup_home_pin_question_360_mr`, `ux2/setup_mic_step4_360_mr` (step count "of 5" → "of 6" only).
+- Not verified on a real phone: which "not found" cause hit Pankaj's mom's phone, the permission dialog and suggestions with a real phone book, and Play install round-trips on the apps page.
+
 ## Explain this screen (2026-12-05)
 
 - 641 JVM tests (+109). Kotlin is now 2.1.21 (pinned by `genai-prompt` 1.0.0-beta2; see `docs/decisions.md`). Roborazzi stays 1.60.0.

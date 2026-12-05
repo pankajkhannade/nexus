@@ -41,7 +41,7 @@ The earlier web prototype at the repository root (`src/`, `server/`, `package.js
 | `Dictation.kt` | On-device tidy-up of a dictated WhatsApp/SMS body. |
 | `Steps.kt` | Splits one sentence into two or three steps using per-language joiners; `PlanQueue` is saved on the phone and expires after 30 minutes. |
 | `Guard.kt` | Deterministic safety guard on every outgoing draft (OTP/PIN/CVV/card-length numbers, name ties and slips, no added location). |
-| `Contacts.kt` | Phone-book match (`ContactsSource` seam). List is in memory only while the app is open. |
+| `Contacts.kt` | Phone-book match (`ContactsSource` seam), `contactNumbers` (pauses, extensions, slashes, Devanagari digits), relation words in names (`relationWord`, `relationInName`) and setup suggestions (`suggestFamily`). List is in memory only while the app is open; an empty read is not cached. |
 | `Destination.kt` | Place phrases, cab-name vs place ("ola book kar swargate" keeps Swargate). |
 | `Cabs.kt`, `Actions.kt` | Cab app handoff (Uber / Ola / Rapido / Namma Yatri) and all other outgoing intents (dial, WhatsApp, SMS, Maps, Play Store). Coordinates come from the on-device `Geocoder`, limited to India. No fare is read or estimated today. |
 | `Phone.kt` | The single E.164 normaliser for every save path. |

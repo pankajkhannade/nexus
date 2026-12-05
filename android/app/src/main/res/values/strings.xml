@@ -525,4 +525,22 @@
     <string name="smart_delete">🗑 Delete the download</string>
     <string name="reason_parcel">Says a parcel is stuck and asks you to update your address</string>
     <string name="reason_return_money">Says money was sent by mistake and asks you to send it back</string>
+    <!-- 5 Dec 2026: phone-book suggestions, "Check these apps", phone book refused -->
+    <string name="setup_family_find_title">Find their family in the phone book</string>
+    <string name="setup_family_find_why">Nexus suggests people saved here, and they can call anyone by name. Contacts stay on this phone and are never uploaded.</string>
+    <string name="setup_family_suggested">From the phone book: tap to add</string>
+    <string name="setup_family_none_found">No starred or family contacts found here. Tap + to pick from the phone book.</string>
+    <string name="suggest_add">+ Add</string>
+    <string name="suggest_starred">★ Starred</string>
+    <string name="setup_apps_title">Check these apps</string>
+    <string name="setup_apps_body">When they tap a Near home button, Nexus opens the app shown here. Change any that is wrong.</string>
+    <string name="setup_apps_not_installed">%1$s · not installed</string>
+    <string name="setup_apps_none_maps">No app on this phone. Nexus will search nearby on Maps.</string>
+    <string name="setup_apps_none_hidden">No app on this phone, so this button stays hidden.</string>
+    <string name="setup_apps_change">Change</string>
+    <string name="setup_apps_done_changing">Done</string>
+    <string name="setup_apps_later">You can change these later in Family settings.</string>
+    <string name="setup_apps_ok">Looks right</string>
+    <string name="contacts_no_access">I’m not allowed to look in your phone book, so I couldn’t look for “%1$s”.</string>
+    <string name="contacts_turn_on">Turn on phone book</string>
 </resources>

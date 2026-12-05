@@ -59,16 +59,18 @@ import kotlinx.coroutines.withContext
 
 /**
  * Setup pages (UX sprint 2, honest progress). The ordinal is the number logged in setup_step events, so it
- * stays fixed even when a page is skipped. Near home apps are no longer a page: they are picked
- * automatically and changed in Family settings. Handover is not a numbered step: it says "All set".
+ * stays fixed even when a page is skipped or moved: new pages are appended, never renumbered. APPS (5 Dec 2026,
+ * ordinal 6) shows the Near home apps Nexus picked, just before "All set", after real-phone setup on
+ * Pankaj's mom's phone hid them. Handover is not a numbered step: it says "All set".
  */
-enum class SetupPage { LANGUAGE, FAMILY, HOME, MIC, CALL, HANDOVER }
+enum class SetupPage { LANGUAGE, FAMILY, HOME, MIC, CALL, HANDOVER, APPS }
 
 /** This phone's pages: a permission that is already on is not asked, so the "Step x of N" is true. */
 fun setupPages(micGranted: Boolean, callGranted: Boolean): List<SetupPage> = buildList {
     add(SetupPage.LANGUAGE); add(SetupPage.FAMILY); add(SetupPage.HOME)
     if (!micGranted) add(SetupPage.MIC)
     if (!callGranted) add(SetupPage.CALL)
+    add(SetupPage.APPS)
     add(SetupPage.HANDOVER)
 }
 
@@ -108,6 +110,7 @@ fun SetupFlow(model: NexusViewModel) {
             SetupPage.HOME -> HomeStep(model, next)
             SetupPage.MIC -> MicStep(model, next)
             SetupPage.CALL -> CallStep(model, next)
+            SetupPage.APPS -> AppsStep(model, next)
             SetupPage.HANDOVER -> HandoverStep(model)
         }
     }
@@ -181,7 +184,9 @@ private fun FamilyStep(model: NexusViewModel, next: () -> Unit) {
         val (name, raw) = readPickedPhone(context, uri) ?: return@rememberLauncherForActivityResult
         // The contact's own photo, when the phone has one we may read (copied into Nexus, never uploaded).
         val photo = contactPhotoUri(context, uri)?.let { saveFace(context, it) }.orEmpty()
-        val phone = normalizePhone(raw, guessCountry(context).dial)
+        val dial = guessCountry(context).dial
+        // "98220 14141 / …", "98220 16161,1", Devanagari digits: the same reading as voice lookups.
+        val phone = contactNumbers(raw, dial).firstNotNullOfOrNull { normalizePhone(it, dial) }
         if (phone == null) {
             note = context.getString(R.string.contact_number_unusable)
             return@rememberLauncherForActivityResult
@@ -197,6 +202,10 @@ private fun FamilyStep(model: NexusViewModel, next: () -> Unit) {
     ScreenColumn {
         Text(stringResource(R.string.family_title), style = MaterialTheme.typography.headlineMedium)
         Text(stringResource(R.string.family_body), style = MaterialTheme.typography.bodyLarge)
+        FamilyFromPhoneBook(model, people) { s ->
+            note = null
+            editing = PersonDraft(null, s.name, displayPhone(s.phone), s.relation, askFamily = people.none { it.askFamily }, alias = "", typed = false)
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 2) {
             people.forEach { person ->
                 PersonTile(Modifier.weight(1f), person, people) {
@@ -216,7 +225,6 @@ private fun FamilyStep(model: NexusViewModel, next: () -> Unit) {
         }
         note?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyLarge) }
         SaveToPhoneContacts(people.filter { it.id in model.setupTyped })
-        PhoneBookOption { model.permissionAnswered(Perm.CONTACTS, it) }
         val reason = when {
             people.isEmpty() -> R.string.need_one_person
             people.none { it.askFamily } -> R.string.need_ask_family
@@ -260,20 +268,131 @@ private fun SaveToPhoneContacts(typed: List<Person>) {
     }
 }
 
-/** Setup option: let the parent call anyone in the phone book by name. Contacts stay on the phone. */
+/**
+ * Family step, top (5 Dec 2026): ask for the phone book first, with the reason, then offer the people this
+ * phone already marks as close (starred, saved as "Aai", "Pankaj Son", "Sunil Kaka"). One tap opens the
+ * person sheet filled in. Refused: nothing changes, the + picker and typed number still work.
+ * Contacts are read on the phone and never saved or uploaded.
+ */
 @Composable
-private fun PhoneBookOption(onAnswer: (Boolean) -> Unit = {}) {
+private fun FamilyFromPhoneBook(model: NexusViewModel, people: List<Person>, onPick: (FamilySuggestion) -> Unit) {
     val context = LocalContext.current
     var on by remember { mutableStateOf(granted(context, Manifest.permission.READ_CONTACTS)) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> on = ok; onAnswer(ok) }
-    OutlinedPanel {
-        Text("📒  " + stringResource(R.string.setup_contacts_title), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.setup_contacts_body), style = MaterialTheme.typography.bodyLarge)
-        if (on) {
-            Text(stringResource(R.string.setup_contacts_on), style = MaterialTheme.typography.titleMedium, color = NexusColors.Call)
-        } else {
-            BigButton(stringResource(R.string.setup_contacts_allow), { ask.launch(Manifest.permission.READ_CONTACTS) }, kind = ButtonKind.Secondary)
+    var refused by remember { mutableStateOf(false) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        on = ok
+        refused = !ok
+        model.phoneBookAnswered(ok)
+    }
+    LaunchedEffect(on) { if (on) model.loadFamilySuggestions() }
+    if (!on) {
+        if (refused) return
+        OutlinedPanel(Modifier.testTag("phone_book_ask")) {
+            Text("📒  " + stringResource(R.string.setup_family_find_title), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.setup_family_find_why), style = MaterialTheme.typography.bodyLarge)
+            BigButton(stringResource(R.string.setup_contacts_allow), { ask.launch(Manifest.permission.READ_CONTACTS) }, Modifier.testTag("phone_book_allow"))
         }
+        return
+    }
+    if (people.size >= NexusViewModel.MAX_PEOPLE) return
+    val all = model.familySuggestions ?: return
+    val added = people.map { it.phone }.toSet()
+    val shown = all.filter { it.phone !in added }.take(NexusViewModel.MAX_PEOPLE)
+    if (shown.isEmpty()) {
+        if (all.isEmpty()) Text(stringResource(R.string.setup_family_none_found), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+        return
+    }
+    Text(stringResource(R.string.setup_family_suggested), style = MaterialTheme.typography.titleMedium)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("family_suggestions")) {
+        shown.forEach { s -> SuggestionRow(s, people) { onPick(s) } }
+    }
+}
+
+@Composable
+private fun SuggestionRow(s: FamilySuggestion, family: List<Person>, onClick: () -> Unit) {
+    Surface(
+        shape = CardShape,
+        color = NexusColors.Background,
+        contentColor = NexusColors.OnSurface,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 72.dp)
+            .border(CardBorder, CardShape)
+            .clickable(onClick = onClick)
+            .testTag("suggest_${s.contactId}"),
+    ) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Avatar(Person(id = "suggest:${s.contactId}", name = s.name, phone = s.phone), family, 48.dp)
+            Column(Modifier.weight(1f)) {
+                Text(s.name, style = MaterialTheme.typography.titleLarge)
+                val relation = if (s.relation.isNotBlank()) stringResource(relationText(s.relation)) else ""
+                val star = if (s.starred) stringResource(R.string.suggest_starred) else ""
+                Text(listOf(relation, star, "…" + numberEnding(s.phone)).filter { it.isNotBlank() }.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(stringResource(R.string.suggest_add), style = MaterialTheme.typography.titleMedium, color = NexusColors.Primary)
+        }
+    }
+}
+
+/**
+ * "Check these apps" (5 Dec 2026): the Near home app Nexus picked for each need, in big rows, before
+ * "All set". Real-phone setup on Pankaj's mom's phone showed silent picks are invisible: a need with no
+ * app simply had no button. Change opens the same picker as Family settings; one "Looks right" moves on.
+ */
+@Composable
+private fun AppsStep(model: NexusViewModel, next: () -> Unit) {
+    val context = LocalContext.current
+    val tick = rememberResumeTick()
+    // Coming back from Play: a need that had no app gets the one just installed.
+    LaunchedEffect(tick) { model.ensureSetupPicks { isInstalled(context, it) } }
+    var open by remember { mutableStateOf<Need?>(null) }
+    ScreenColumn {
+        Text(stringResource(R.string.setup_apps_title), style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.setup_apps_body), style = MaterialTheme.typography.bodyLarge)
+        Need.PICKABLE.forEach { need ->
+            AppCheckRow(need, model.setupServices[need.key].orEmpty(), tick, open == need, onChange = { open = if (open == need) null else need }) { pkg ->
+                model.pickSetupService(need, pkg)
+                open = null
+            }
+        }
+        Text(stringResource(R.string.setup_apps_later), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        BigButton(stringResource(R.string.setup_apps_ok), next, Modifier.testTag("apps_ok"))
+    }
+}
+
+@Composable
+private fun AppCheckRow(need: Need, pkg: String, tick: Int, expanded: Boolean, onChange: () -> Unit, onPick: (String) -> Unit) {
+    val context = LocalContext.current
+    val app = serviceApp(need, pkg)
+    val has = remember(tick, pkg) { app != null && isInstalled(context, app.pkg) }
+    val top = appsFor(need).firstOrNull()
+    val ok = app != null && has
+    OutlinedPanel(Modifier.testTag("apps_row_${need.key}"), color = if (ok) NexusColors.SurfaceContainer else NexusColors.WarningContainer) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(needIcon(need), fontSize = 32.sp)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(needLabel(need)), style = MaterialTheme.typography.titleLarge)
+                Text(
+                    when {
+                        ok -> "✓ " + app!!.label
+                        app != null -> stringResource(R.string.setup_apps_not_installed, app.label)
+                        need == Need.DOCTOR || need == Need.MEDICINE -> stringResource(R.string.setup_apps_none_maps)
+                        else -> stringResource(R.string.setup_apps_none_hidden)
+                    },
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.testTag("apps_status_${need.key}"),
+                )
+            }
+        }
+        val install = if (app != null && !has) app else if (app == null) top else null
+        if (install != null) {
+            BigButton(stringResource(R.string.install_x, install.label), { openPlay(context, install.pkg) }, Modifier.testTag("apps_install_${need.key}"), kind = ButtonKind.Secondary)
+        }
+        BigButton(
+            stringResource(if (expanded) R.string.setup_apps_done_changing else R.string.setup_apps_change), onChange,
+            Modifier.testTag("apps_change_${need.key}"), kind = ButtonKind.Quiet,
+        )
+        if (expanded) ServicePicker(need, pkg, onPick)
     }
 }
 
