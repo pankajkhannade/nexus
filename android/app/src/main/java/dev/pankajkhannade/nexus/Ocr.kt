@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.util.Log
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
@@ -17,14 +18,19 @@ import kotlin.coroutines.resume
  * No image or text leaves the phone. Returns "" when nothing readable is found.
  */
 suspend fun readImageText(context: Context, uri: Uri): String {
-    val image = runCatching { InputImage.fromFilePath(context, uri) }.getOrNull() ?: return ""
+    val image = runCatching { InputImage.fromFilePath(context, uri) }
+        .onFailure { Log.w("NexusOcr", "could not open the picture: ${it.javaClass.simpleName}") }
+        .getOrNull() ?: return ""
     val lines = LinkedHashSet<String>()
     for (options in listOf(TextRecognizerOptions.DEFAULT_OPTIONS, DevanagariTextRecognizerOptions.Builder().build())) {
         val client = TextRecognition.getClient(options)
         val text = suspendCancellableCoroutine { cont ->
             client.process(image)
                 .addOnSuccessListener { cont.resume(it.text) }
-                .addOnFailureListener { cont.resume("") }
+                .addOnFailureListener {
+                    Log.w("NexusOcr", "text recognition failed: ${it.javaClass.simpleName}")
+                    cont.resume("")
+                }
         }
         client.close()
         text.lines().map { it.trim() }.filter { it.isNotEmpty() }.forEach { lines += it }

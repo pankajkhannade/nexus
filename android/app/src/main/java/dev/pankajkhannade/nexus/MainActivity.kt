@@ -18,6 +18,7 @@ import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -1468,6 +1469,9 @@ class NexusViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun showExplanation(text: String, picture: android.graphics.Bitmap?) {
+        // Opened cold from Share: wait for the saved family and language, or the sentence says "ask family" in the
+        // default language while the button already names the child.
+        androidx.compose.runtime.snapshotFlow { loaded }.first { it }
         val now = clock()
         val e = explain(text, now)
         val ctx = getApplication<Application>().inLanguage(language)
