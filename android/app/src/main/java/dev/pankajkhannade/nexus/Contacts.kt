@@ -280,8 +280,18 @@ internal fun relationInName(name: String): String? =
 private fun hasFamilyWord(name: String): Boolean =
     name.lowercase().split(NAME_SPLIT).filter { it.isNotBlank() }.any { soundKey(it) in FAMILY_WORDS }
 
-/** A phone-book contact offered on the setup Family step. [relation] is "" when the name doesn't say. */
-data class FamilySuggestion(val contactId: String, val name: String, val phone: String, val relation: String, val starred: Boolean)
+/**
+ * A phone-book contact offered on the setup Family step. [relation] is "" when the name doesn't say.
+ * [sayName] is how the parent says it: the name without the relation word ("Pankaj Son" -> "Pankaj").
+ */
+data class FamilySuggestion(val contactId: String, val name: String, val phone: String, val relation: String, val starred: Boolean, val sayName: String = name)
+
+/** "Pankaj Son" -> "Pankaj", "Chinu मुलगी" -> "Chinu"; a name that is only a relation word stays as it is. */
+internal fun withoutRelationWords(name: String): String {
+    val words = name.trim().split(Regex("""\s+"""))
+    val kept = words.filter { w -> w.lowercase().split(NAME_SPLIT).filter { it.isNotBlank() }.none { RELATION_WORDS[it] != null || RELATION_BY_SOUND[soundKey(it)] != null } }
+    return if (kept.isEmpty() || kept.size == words.size) name.trim() else kept.joinToString(" ")
+}
 
 /**
  * Up to [limit] people to offer on the Family step, from signals the phone already has: starred contacts,
@@ -297,7 +307,7 @@ fun suggestFamily(contacts: List<PhoneContact>, dial: String, skipPhones: Set<St
         val relation = relationInName(c.name).orEmpty()
         val signal = (if (c.starred) 4.0 else 0.0) + (if (relation.isNotEmpty()) 3.0 else if (hasFamilyWord(c.name)) 2.0 else 0.0) +
             c.timesContacted.coerceAtMost(50) / 25.0
-        if (signal <= 0.0) null else Triple(FamilySuggestion(c.id, c.name, phone, relation, c.starred), signal, c.timesContacted)
+        if (signal <= 0.0) null else Triple(FamilySuggestion(c.id, c.name, phone, relation, c.starred, withoutRelationWords(c.name)), signal, c.timesContacted)
     }
         .sortedWith(compareByDescending<Triple<FamilySuggestion, Double, Int>> { it.second }.thenByDescending { it.third }.thenBy { it.first.name.lowercase() })
         .map { it.first }
