@@ -3,6 +3,7 @@ package dev.pankajkhannade.nexus.ui
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -13,6 +14,7 @@ import dev.pankajkhannade.nexus.ContactNotFoundScreen
 import dev.pankajkhannade.nexus.ContactsPermissionScreen
 import dev.pankajkhannade.nexus.NexusViewModel
 import dev.pankajkhannade.nexus.Screen
+import dev.pankajkhannade.nexus.inLanguage
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -72,7 +74,7 @@ class ContactsUiTest {
         assertTrue(model.screen == Screen.Home)
     }
 
-    @Test fun withoutPermissionItExplainsFirstAndNotNowEndsAtNotFound() {
+    @Test fun withoutPermissionItExplainsFirstAndNotNowSaysItCouldNotLook() {
         book.granted = false
         val model = model()
         model.understood("Sunil la phone lav", typed = true)
@@ -81,8 +83,28 @@ class ContactsUiTest {
         compose.onNodeWithText("To call or message “Sunil”, Nexus needs to look in your phone book.").assertIsDisplayed()
         compose.onNodeWithText("Your contacts stay on this phone. Nexus never uploads or saves them.").assertIsDisplayed()
         compose.onNodeWithText("Not now").performScrollTo().performClick()
-        assertTrue(model.screen.toString(), model.screen == Screen.ContactNotFound("Sunil"))
+        // 5 Dec 2026: a refusal is not "not found". Nexus never looked, and says so.
+        assertTrue(model.screen.toString(), model.screen == Screen.ContactNotFound("Sunil", noAccess = true))
+        assertEquals(app.inLanguage(model.language).getString(dev.pankajkhannade.nexus.R.string.contacts_no_access, "Sunil"), model.spoken.last())
         assertEquals(0, book.loads)
+    }
+
+    @Test fun refusedPhoneBookOffersToTurnItOnNotADeadEnd() {
+        val model = model()
+        compose.setParent { ContactNotFoundScreen(model, "Sunil", onSpeak = {}, noAccess = true) }
+        compose.onNodeWithText("I’m not allowed to look in your phone book, so I couldn’t look for “Sunil”.").assertIsDisplayed()
+        compose.onNodeWithTag("contacts_turn_on").performScrollTo().performClick()
+        assertEquals(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, nextStartedIntent()!!.action)
+    }
+
+    @Test fun anEmptyPhoneBookReadIsNotKeptForFiveMinutes() {
+        book.contacts = emptyList()
+        val model = model()
+        model.understood("Sunil la phone lav", typed = true)
+        assertTrue(model.screen is Screen.ContactNotFound)
+        book.contacts = dev.pankajkhannade.nexus.PHONE_BOOK
+        model.understood("Sunil la phone lav", typed = true)
+        assertTrue(model.screen.toString(), model.screen is Screen.Calling)
     }
 
     @Test fun allowingThePhoneBookCarriesOnWithTheCall() {

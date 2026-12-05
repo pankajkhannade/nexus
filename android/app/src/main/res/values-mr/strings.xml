@@ -524,4 +524,22 @@
     <string name="smart_delete">🗑 डाउनलोड काढून टाका</string>
     <string name="reason_parcel">पार्सल अडकलं आहे, पत्ता अपडेट करा असं सांगत आहे</string>
     <string name="reason_return_money">चुकून पैसे पाठवले, परत करा असं सांगत आहे</string>
+    <!-- 5 Dec 2026: phone-book suggestions, "Check these apps", phone book refused -->
+    <string name="setup_family_find_title">फोन बुकमधून घरच्यांना शोधा</string>
+    <string name="setup_family_find_why">Nexus इथे सेव्ह असलेली माणसं सुचवेल, आणि कोणालाही नावाने फोन करता येईल. संपर्क याच फोनवर राहतात, कधीही अपलोड होत नाहीत.</string>
+    <string name="setup_family_suggested">फोन बुकमधून: जोडण्यासाठी दाबा</string>
+    <string name="setup_family_none_found">इथे स्टार केलेले किंवा घरच्यांचे संपर्क सापडले नाहीत. फोन बुकमधून निवडण्यासाठी + दाबा.</string>
+    <string name="suggest_add">+ जोडा</string>
+    <string name="suggest_starred">★ स्टार</string>
+    <string name="setup_apps_title">ही ॲप्स तपासा</string>
+    <string name="setup_apps_body">“घराजवळ” मधलं बटण दाबल्यावर Nexus इथे दाखवलेलं ॲप उघडेल. चुकीचं असेल ते बदला.</string>
+    <string name="setup_apps_not_installed">%1$s · इन्स्टॉल नाही</string>
+    <string name="setup_apps_none_maps">या फोनवर ॲप नाही. Nexus नकाशावर जवळपास शोधेल.</string>
+    <string name="setup_apps_none_hidden">या फोनवर ॲप नाही, म्हणून हे बटण दिसणार नाही.</string>
+    <string name="setup_apps_change">बदला</string>
+    <string name="setup_apps_done_changing">झालं</string>
+    <string name="setup_apps_later">हे नंतर घरच्यांच्या सेटिंगमध्ये बदलता येईल.</string>
+    <string name="setup_apps_ok">बरोबर आहे</string>
+    <string name="contacts_no_access">फोन बुक पाहण्याची परवानगी नाही, म्हणून “%1$s” शोधता आले नाही.</string>
+    <string name="contacts_turn_on">फोन बुक सुरू करा</string>
 </resources>

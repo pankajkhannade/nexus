@@ -2,7 +2,9 @@
 
 > The original commuter-launcher thesis is superseded by the family co-pilot vision in `vision.md`. This file is the living status of that plan.
 
-## Status (updated 1 Dec 2026, Asia/Calcutta)
+## Status (updated 5 Dec 2026, Asia/Calcutta)
+
+**5 Dec 2026, later: first real-phone setup feedback.** Pankaj installed 523b3e7 on his mom's phone: setup didn't ask which apps to use, didn't suggest her family from her contacts, and a name she said came back "not found" although the person is saved. Shipped the same day: the Family step asks for the phone book first and suggests starred / family-named contacts; a "Check these apps" page before "All set"; and four phone-book matching fixes found by probing realistic phone books (numbers with a pause, extension, slash or Devanagari digits were dropped; respectful endings "काकांना" / "यांना"; relation words like "मुलाला"). A refused phone book now says so instead of "not found". 671 JVM tests. Not yet confirmed which cause hit her phone: ask Pankaj for the exact name she said and how it is saved.
 
 **5 Dec 2026: freeze lifted for one feature.** The founder asked for "explain this screen" in chat ("i am not just building for my parents at this point"). Shipped: share a screenshot → one spoken sentence with a colour and one action (layer 1, rules, always on) plus optional on-device AI words (layer 2: Gemini Nano on supported phones; Gemma hidden until the founder configures a download). 641 JVM tests. Everything else in the freeze stays parked. The test that matters: does a parent share a real screenshot by themselves in the first week, and does the card make them call their child instead of tapping the link? Count `explain_shown` and `explain_scam` once daily counts are on.
 
@@ -72,7 +74,7 @@ Nexus is the family co-pilot for your parents' Android phone: they speak in thei
 - Repo: github.com/pankajkhannade/nexus, native app in android/, package dev.pankajkhannade.nexus
 - Parent mode, child-assisted setup, calls (including the phone book), dictated WhatsApp/SMS, multi-step commands and the safety guard, ride home or to a place (Uber, Ola, Rapido, Namma Yatri), Near home tiles, "Is this safe?", "explain this screen" (5 Dec), "Ask family", medicine reminders that ring with the app closed, immediate language switch, family settings with usage export, day-3 / day-7 feedback, Privacy screen
 - Debug APK for sideload only. No Play release.
-- 641 JVM tests (logic + Robolectric Compose UI + Roborazzi) and 11 Worker tests, as of 5 Dec 2026. See `docs/testing.md`. There is no CI; run the suite locally.
+- 671 JVM tests (logic + Robolectric Compose UI + Roborazzi) and 11 Worker tests, as of 5 Dec 2026. See `docs/testing.md`. There is no CI; run the suite locally.
 - Architecture and agent handoff: `docs/architecture.md`, `AGENTS.md`.
 - Metrics: on-device log + opt-in daily counts + share-able summary. See `docs/metrics.md`.
 - Play needs: signed AAB, upload key Pankaj keeps, Play Console account (paid, needs Pankaj's yes), privacy policy at a public URL, Data safety form
@@ -81,7 +83,7 @@ Nexus is the family co-pilot for your parents' Android phone: they speak in thei
 | # | Assumption | Status |
 |---|---|---|
 | 1 | Parents will open Nexus on their own on 4+ days a week, once the child has set it up | IN PROGRESS — first testers are using it, but daily counts are off so this is still unmeasured |
-| 2 | Child-assisted setup finishes in under 3 minutes on a real phone | UNTESTED |
+| 2 | Child-assisted setup finishes in under 3 minutes on a real phone | FIRST SIGNAL 5 Dec: setup on Pankaj's mom's phone felt unguided (no app check, no family suggestions). Fixed same day; time still unmeasured |
 | 3 | Voice in Hindi, Marathi and Hinglish is reliable enough on mid-range Indian phones | UNTESTED on a real phone |
 | 4 | Families will pay Rs 999/yr after the closed test (deposit ask only with Pankaj's yes) | UNTESTED - parked until #1 |
 

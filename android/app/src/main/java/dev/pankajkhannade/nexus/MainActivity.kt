@@ -58,7 +58,7 @@ sealed interface Screen {
     /** Phone book: two Rahuls, or one unsure match. Up to 3 big choices. */
     data class ChooseContact(val name: String, val ask: Ask, val options: List<Person>) : Screen
     /** Phone book: nobody by that name. Offers the dial pad. */
-    data class ContactNotFound(val name: String) : Screen
+    data class ContactNotFound(val name: String, val noAccess: Boolean = false) : Screen
     /** UX sprint 2: help, always one tap from home: call or message the child. */
     data object Help : Screen
     /** UX sprint 2 (roadmap N3): money already gone. 1930, the bank, cybercrime.gov.in, tell the child. */
@@ -320,6 +320,43 @@ class NexusViewModel(app: Application) : AndroidViewModel(app) {
     /** S15 setup step: need key -> picked package ("" = none), and the home PIN. */
     var setupServices by mutableStateOf<Map<String, String>>(emptyMap())
     var setupPincode by mutableStateOf("")
+
+    /**
+     * "Check these apps" setup page (5 Dec 2026): starts from the first installed app per need, and fills a
+     * need that had none once the child installs an app and comes back. A pick the child made is kept.
+     */
+    fun ensureSetupPicks(installed: (String) -> Boolean) {
+        val defaults = defaultPicks(installed)
+        setupServices = defaults.mapValues { (need, pkg) -> setupServices[need]?.takeIf { it.isNotEmpty() } ?: pkg }
+    }
+
+    fun pickSetupService(need: Need, pkg: String) {
+        setupServices = setupServices + (need.key to pkg)
+    }
+
+    /**
+     * Family step (5 Dec 2026): people from this phone's contacts worth offering first. Read on the phone,
+     * held in memory only, never saved or sent. Null until read (and without READ_CONTACTS).
+     */
+    var familySuggestions by mutableStateOf<List<FamilySuggestion>?>(null)
+        private set
+
+    fun loadFamilySuggestions() {
+        if (!contacts.hasPermission()) return
+        viewModelScope.launch {
+            val book = runCatching { phoneBook() }.getOrDefault(emptyList())
+            familySuggestions = suggestFamily(book, dial, limit = 12)
+        }
+    }
+
+    /** The phone-book answer from setup's Family step: a new grant drops any old index and suggests people. */
+    fun phoneBookAnswered(granted: Boolean) {
+        permissionAnswered(Perm.CONTACTS, granted)
+        if (granted && contacts.hasPermission()) {
+            contactIndex = null
+            loadFamilySuggestions()
+        }
+    }
 
     // ---- Voice ----
     var voiceMode by mutableStateOf(VoiceMode.ONLINE)
@@ -1098,8 +1135,11 @@ class NexusViewModel(app: Application) : AndroidViewModel(app) {
         val now = System.currentTimeMillis()
         contactIndex?.takeIf { now - contactIndexAt < 5 * 60_000 }?.let { return it }
         val fresh = withContext(io) { contacts.load() }
-        contactIndex = fresh
-        contactIndexAt = now
+        // An empty read (provider still syncing, or a failed query) is not kept: the next lookup tries again.
+        if (fresh.isNotEmpty()) {
+            contactIndex = fresh
+            contactIndexAt = now
+        }
         return fresh
     }
 
@@ -1147,8 +1187,9 @@ class NexusViewModel(app: Application) : AndroidViewModel(app) {
             contactIndex = null
             lookUpContact(pending.name, pending.ask)
         } else {
-            screen = Screen.ContactNotFound(pending.name)
-            speak(R.string.contact_not_found, pending.name)
+            // Not "not found": Nexus never looked (5 Dec 2026). Say so, and show how to turn it on.
+            screen = Screen.ContactNotFound(pending.name, noAccess = true)
+            speak(R.string.contacts_no_access, pending.name)
         }
     }
 

@@ -197,11 +197,22 @@ fun ContactChoice(person: Person, index: Int = 0, onClick: () -> Unit) {
 
 /** Phone book: nobody by that name. Never a dead end: the dial pad, speak again, or back. */
 @Composable
-fun ContactNotFoundScreen(model: NexusViewModel, name: String, onSpeak: () -> Unit) {
+fun ContactNotFoundScreen(model: NexusViewModel, name: String, onSpeak: () -> Unit, noAccess: Boolean = false) {
     val context = LocalContext.current
     ParentScaffold(onBack = { model.screen = Screen.Home }) {
         Text("📒", fontSize = 56.sp)
-        BigCentredText(stringResource(R.string.contact_not_found, name))
+        BigCentredText(stringResource(if (noAccess) R.string.contacts_no_access else R.string.contact_not_found, name))
+        if (noAccess) {
+            // Android won't ask again after a refusal: the app's own settings page is the only way back.
+            BigButton("⚙️  " + stringResource(R.string.contacts_turn_on), {
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            }, kind = ButtonKind.Secondary, modifier = Modifier.testTag("contacts_turn_on"))
+        }
         BigButton("📞  " + stringResource(R.string.open_dial_pad), { openDial(context, ""); model.actionOpened(AppCategory.DIALER); model.screen = Screen.Home }, kind = ButtonKind.Call)
         BigButton("🎤  " + stringResource(R.string.speak_again), onSpeak, kind = ButtonKind.Secondary)
     }

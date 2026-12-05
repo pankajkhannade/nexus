@@ -6,14 +6,15 @@ enum class PhoneProblem { DIGITS_ONLY, INDIA_LENGTH, INDIA_START, LENGTH }
 private val SEPARATORS = setOf(' ', '-', '(', ')', '.', '\u00A0')
 
 /**
- * The single phone normaliser. Every save path (setup, edit screen, contacts picker, stored data)
+ * The single phone normaliser. Devanagari digits ("९८२२०…", typed on a Marathi keyboard and kept by phone
+ * books) count as 0-9 via [asciiDigits] (5 Dec 2026 real-phone fix). Every save path (setup, edit screen, contacts picker, stored data)
  * goes through here. Returns an E.164 number such as "+919876543210", or null when [raw] is not a
  * usable number for the given country dial code (e.g. "+91").
  *
  * India rules: 10 digits starting 6-9, optionally written with +91, 91, 0, 091 or 0091 in front.
  */
 fun normalizePhone(raw: String, dial: String): String? {
-    val trimmed = raw.trim()
+    val trimmed = asciiDigits(raw).trim()
     if (trimmed.isEmpty()) return null
     if (trimmed.any { !it.isDigit() && it != '+' && it !in SEPARATORS }) return null
     if (trimmed.lastIndexOf('+') > 0) return null
@@ -51,7 +52,7 @@ private fun indianMobile(digits: String): String? {
 
 /** Explains why [raw] would not normalise, or null when it is fine (or still being typed and [strict] is false). */
 fun phoneProblem(raw: String, dial: String, strict: Boolean): PhoneProblem? {
-    val trimmed = raw.trim()
+    val trimmed = asciiDigits(raw).trim()
     if (trimmed.isEmpty()) return null
     if (trimmed.any { !it.isDigit() && it != '+' && it !in SEPARATORS }) return PhoneProblem.DIGITS_ONLY
     if (normalizePhone(trimmed, dial) != null) return null

@@ -133,16 +133,16 @@ class UxSprint2UiTest {
     }
 
     // ---- 3. Honest, shorter setup ----
-    @Test fun setupCountsOnlyRealStepsAndHasNoNearHomePage() {
+    @Test fun setupCountsOnlyRealStepsAndChecksAppsBeforeAllSet() {
         assertEquals(
-            listOf(SetupPage.LANGUAGE, SetupPage.FAMILY, SetupPage.HOME, SetupPage.MIC, SetupPage.CALL, SetupPage.HANDOVER),
+            listOf(SetupPage.LANGUAGE, SetupPage.FAMILY, SetupPage.HOME, SetupPage.MIC, SetupPage.CALL, SetupPage.APPS, SetupPage.HANDOVER),
             setupPages(micGranted = false, callGranted = false),
         )
-        assertEquals(listOf(SetupPage.LANGUAGE, SetupPage.FAMILY, SetupPage.HOME, SetupPage.HANDOVER), setupPages(micGranted = true, callGranted = true))
+        assertEquals(listOf(SetupPage.LANGUAGE, SetupPage.FAMILY, SetupPage.HOME, SetupPage.APPS, SetupPage.HANDOVER), setupPages(micGranted = true, callGranted = true))
         val model = newModel(people = 0)
         model.setupStep = 0
         child(model)
-        compose.onNodeWithText("Step 1 of 5").assertIsDisplayed()
+        compose.onNodeWithText("Step 1 of 6").assertIsDisplayed()
     }
 
     @Test fun aPermissionAlreadyOnIsNotCountedAsAStep() {
@@ -150,7 +150,7 @@ class UxSprint2UiTest {
         val model = NexusViewModel(app).also { m -> while (!m.loaded) { idleMain(); Thread.sleep(2) } }
         model.setupStep = 0
         child(model)
-        compose.onNodeWithText("Step 1 of 3").assertIsDisplayed()
+        compose.onNodeWithText("Step 1 of 4").assertIsDisplayed()
     }
 
     @Test fun handoverIsAllSetNotAnotherStep() {
@@ -392,7 +392,7 @@ class UxSprint2UiTest {
         model.setupHome = "Shivaji Nagar, Pune 411005"
         model.planSetup(micGranted = false, callGranted = false)
         child(model)
-        val buttons = listOf("Continue", "Continue", "Continue", "Allow", "Allow", "Hand over")
+        val buttons = listOf("Continue", "Continue", "Continue", "Allow", "Allow", "Looks right", "Hand over")
         buttons.forEachIndexed { i, label ->
             model.setupStep = i
             compose.waitForIdle()

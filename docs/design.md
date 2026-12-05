@@ -554,7 +554,7 @@ From the UX critique (`ux-critique-2026-11-11.md`). Every parent screen is revie
 - **S2 Family:** Add photo in the person sheet; "Save <name> in phone contacts" for people typed in by number.
 
 #### UX sprint 2 screens (2026-11-11)
-- **S1–S4 Setup:** Language, Family, Home (address, then the PIN as one question), Mic, Calls, "All set". "Step i of N" counts only the pages this phone needs; Near home is no longer a step.
+- **S1–S4 Setup:** Language, Family, Home (address, then the PIN as one question), Mic, Calls, "All set". "Step i of N" counts only the pages this phone needs; Near home is no longer a step. *(Reversed 5 Dec 2026: see "Setup guide" below.)*
 - **S5 Home:** the header is "🙋 मदत: <child> ला विचारा"; after a hand-off a card asks "फोन लागला का?" with हो, झालं / नाही.
 - **Help:** each helper with Call (countdown) and Message (prefilled); a link to पैसे गेले.
 - **Money gone:** "Don't panic", 4 numbered steps (1930, bank, cybercrime.gov.in, tell <child>), "Don't do this now" panel, bottom bar (मागे returns to the verdict).
@@ -670,4 +670,11 @@ Journey: a confusing message → screenshot → Share → Nexus (or Is this safe
 
 ## Medicine alarm (2026-11-25)
 At the medicine time the phone sounds and shows a notification "BP  21:00 / Did you take it?"; on a locked or sleeping phone the medicine card opens full screen over the lock and speaks. Answering, Back or Send takes it away and the lock comes back. In setup and Family settings, if the phone blocks alarms, the medicine section shows one red line and one **Allow alarms** button (notifications first, then the Alarms & reminders page).
+
+#### Setup guide (2026-12-05, after the first real-phone setup)
+Pankaj on his mom's phone: "it did not follow a proper setup guide.. it did not ask me which apps to be defaulted for grocery, health, etc", "setup didn't suggest her family from her contacts", "she said a name to call and it said not found". The moment that must feel right: the child sees the people and apps Nexus will use, and nothing is decided silently.
+- **Family step (S2), top:** if the phone book isn't allowed, a panel "📒 Find their family in the phone book", one line of why ("Contacts stay on this phone and are never uploaded"), and a primary "Allow phone book". Refused: the panel goes away and the step is exactly as before. Allowed: "From the phone book: tap to add" and up to 6 rows (min 72dp): face, name in titleLarge, a small line "Son · ★ Starred · …2222", and "+ Add". Ranked starred (4) > relation word in the name (3: son/daughter/spouse/maid/caretaker words in mr/hi/en) > family word (2: Aai, Baba, Aaji, Kaka, Tai, Dada, Vahini, घर…) > TIMES_CONTACTED (older Android). No signal, no suggestion. Tap opens the person sheet filled in (relation from the name, Is-this-real on for the first person). Already-added people drop out. The + tile, "Type a number instead" and the 6-person cap are unchanged. The old "Call anyone by name" panel lower on the page is gone (the top panel covers it).
+- **Check these apps (new page, before All set):** "Check these apps" + "When they tap a Near home button, Nexus opens the app shown here. Change any that is wrong." Five big rows (Groceries, Medicines, Doctor, Ride, Home help): emoji, need word in titleLarge, then "✓ Blinkit", "Tata 1mg · not installed" + "Install Tata 1mg", or "No app on this phone" with the consequence (Medicines/Doctor: "Nexus will search nearby on Maps"; others: "this button stays hidden") + "Install <top app>". Rows that need attention use WarningContainer. "Change" expands the same `ServicePicker` as Family settings; "Done" folds it. Footer: "You can change these later in Family settings." One primary "Looks right". Coming back from Play fills an empty need with the app just installed; a pick the child made is never overwritten.
+- **Phone book refused (parent):** "📒 I'm not allowed to look in your phone book, so I couldn't look for “Sunil”." + "⚙️ Turn on phone book" (app settings) + dial pad + Speak again. Before, this said "not found", which is false.
+- Goldens: `src/test/roborazzi/setup5dec/` (mr, hi, en; 2.0x for the apps page).
 

@@ -130,6 +130,12 @@ fun dayOf(t: Long, zone: ZoneId): LocalDate = Instant.ofEpochMilli(t).atZone(zon
 
 private fun <T : Comparable<T>> List<T>.median(): T? = if (isEmpty()) null else sorted()[size / 2]
 
+/** Where a setup_step number sits in the setup order (unknown numbers sort last). */
+internal fun setupRank(step: Int): Int {
+    val order = listOf(SetupPage.LANGUAGE, SetupPage.FAMILY, SetupPage.HOME, SetupPage.MIC, SetupPage.CALL, SetupPage.APPS, SetupPage.HANDOVER).map { it.ordinal }
+    return order.indexOf(step).let { if (it < 0) 100 + step else it }
+}
+
 fun computeMetrics(events: List<UsageEvent>, now: Long, zone: ZoneId = ZoneId.systemDefault()): MetricsReport {
     val sorted = events.sortedBy { it.t }
     val today = dayOf(now, zone)
@@ -139,7 +145,8 @@ fun computeMetrics(events: List<UsageEvent>, now: Long, zone: ZoneId = ZoneId.sy
     val setupStart = of(EventType.SETUP_START).firstOrNull()
     val setupDone = of(EventType.SETUP_DONE).firstOrNull()
     val steps = of(EventType.SETUP_STEP).mapNotNull { it.step }
-    val furthest = (steps + listOfNotNull(setupStart?.let { 0 })).maxOrNull()
+    // setup_step is the page's fixed number, not its place: APPS (6, added 5 Dec 2026) comes before HANDOVER (5).
+    val furthest = (steps + listOfNotNull(setupStart?.let { 0 })).maxByOrNull { setupRank(it) }
     val setup = SetupMetrics(
         started = setupStart != null || setupDone != null,
         finished = setupDone != null,

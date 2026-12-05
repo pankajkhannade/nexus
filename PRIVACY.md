@@ -40,8 +40,9 @@ The steps open the phone's dial pad (1930, the bank), the browser (cybercrime.go
 - On Android 13 and later, the names of your saved people and phone-book contacts are passed to the phone's speech recogniser as hints ("expect these names"). They go only to that recogniser, the same one that hears your voice.
 
 ## Phone book (contacts)
-- When the parent says a name that isn't saved in Nexus ("सुनीलला फोन लाव"), Nexus asks to look in the phone book. It explains why in the parent's language before Android's own permission dialog. The child can also allow it during setup. Saying "Not now" just means only saved people can be called by name.
+- When the parent says a name that isn't saved in Nexus ("सुनीलला फोन लाव"), Nexus asks to look in the phone book. It explains why in the parent's language before Android's own permission dialog. The child can also allow it on setup's Family step, which asks first with a one-line reason. Saying "Not now" just means only saved people can be called by name; Nexus then says it wasn't allowed to look, not that the person is missing.
 - With permission, Nexus reads contact names and numbers (plus "starred", to break ties) **on the phone**, keeps that list **in memory only** while the app is open, and matches the spoken name against it on the phone.
+- **Setup suggestions (5 Dec 2026):** with permission, the Family step suggests up to 6 people from the phone book, chosen **on the phone** from what the phone already has: starred contacts, names saved with a family word ("Aai", "Pankaj Son") and, on older Android, how often they were called. Only the people the child taps and saves become Nexus family. The suggestion list is in memory only.
 - Contacts are **never uploaded, never sent to any server or AI service, and never saved** to Nexus's storage or backups. Closing the app drops the list.
 - Nexus does not ask for the call-log permission.
 
@@ -102,11 +103,11 @@ The steps open the phone's dial pad (1930, the bank), the browser (cybercrime.go
 ## Other apps
 - Opening Uber, Ola, Rapido, Namma Yatri, Maps, the dialer, WhatsApp, SMS, a grocery, medicine, doctor or home-service app, or the Play Store, hands the address, number, search or package name to that app. Fares, calls, orders and messages are confirmed there.
 - Nexus does not read the screens of other apps and cannot see cab fares or place orders in Blinkit, Zepto, Instamart or similar apps.
-- Contacts: in setup, people are chosen with the system contact picker, which needs no permission. Calling or messaging anyone else by name uses the phone book permission above.
+- Contacts: in setup, people are chosen from the on-phone suggestions (phone book permission above) or with the system contact picker, which needs no permission. Calling or messaging anyone else by name uses the phone book permission above.
 
 ## Permissions
 - Microphone: only while Speak is pressed.
 - Phone calls (`CALL_PHONE`): to place a call after the visible 3-second Cancel. Without it, the dialer opens instead. Emergency (108) always uses the dial pad, not this permission.
-- Contacts (`READ_CONTACTS`): only if allowed, to call or message anyone in the phone book by name. Read on the phone, kept in memory, never uploaded or saved.
+- Contacts (`READ_CONTACTS`): only if allowed, to suggest family in setup and to call or message anyone in the phone book by name. Read on the phone, kept in memory, never uploaded or saved.
 - Internet: for the address, place and speech services above, and the opt-in daily counts.
 - No phone-state, call-log, usage-access or advertising-ID access.
