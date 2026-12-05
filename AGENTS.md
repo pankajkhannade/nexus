@@ -32,7 +32,7 @@ The repository root also holds an earlier web prototype (`src/`, `npm run dev`, 
 
 - **5 Dec 2026:** "explain this screen" shipped (share a screenshot → one spoken sentence, a colour, one action; optional on-device AI words that can never override the rules). The founder lifted the freeze for this one feature; everything else stays parked. See `docs/decisions.md` (5 Dec) and `docs/architecture.md` (Explain this screen).
 - **Head of `main`:** `d7b9a89` (merge of [PR #18](https://github.com/pankajkhannade/nexus/pull/18), 25 Nov 2026). Nothing has landed on `main` since.
-- **Tests:** 671 JVM tests (Robolectric 4.16 + Roborazzi 1.60.0) plus 11 metrics-Worker tests. **There is no CI.** Run the full suite locally before every pull request.
+- **Tests:** 672 JVM tests (Robolectric 4.16 + Roborazzi 1.60.0) plus 11 metrics-Worker tests. **There is no CI.** Run the full suite locally before every pull request.
 - **Users:** the founder's parents are the first testers. They have been using Nexus and reported bugs, including that the "app crashes." An end-to-end QA pass on 25 Nov did **not** reproduce a FATAL exception on Android 10 or 14 emulators. The likely felt-crashes — medicine alarms silent with the app closed, Back from the medicine card leaving Nexus open over the phone's PIN lock, and a pause cutting off a WhatsApp message — are fixed in `d7b9a89`. Voice was not tested end to end on emulators (no microphone). Confirm this build is installed on both phones, and collect what "crash" meant, plus phone models and Android versions, before adding features.
 - **Metrics:** the opt-in Worker at `https://nexus-metrics.safe2eat-api.workers.dev` has had **0 install-days**, because daily counts are still off on the tester phones. Do not invent usage numbers.
 - **Feature freeze:** bug fixes only until a parent uses Nexus on 4 or more of 7 days (assumption #1 in `docs/plan.md`). The 7-day clock starts the day daily counts are turned on.
@@ -56,7 +56,7 @@ Requirements: **JDK 17**, Android SDK **platform 35** and **build-tools 35.0.0**
 cd android
 echo "sdk.dir=$ANDROID_HOME" > local.properties   # gitignored; never commit
 ./gradlew assembleDebug
-./gradlew testDebugUnitTest          # 671 JVM tests
+./gradlew testDebugUnitTest          # 672 JVM tests
 ./gradlew verifyRoborazziDebug       # screenshot goldens in app/src/test/roborazzi/
 ```
 

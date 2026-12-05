@@ -204,7 +204,7 @@ private fun FamilyStep(model: NexusViewModel, next: () -> Unit) {
         Text(stringResource(R.string.family_body), style = MaterialTheme.typography.bodyLarge)
         FamilyFromPhoneBook(model, people) { s ->
             note = null
-            editing = PersonDraft(null, s.name, displayPhone(s.phone), s.relation, askFamily = people.none { it.askFamily }, alias = "", typed = false)
+            editing = PersonDraft(null, s.sayName, displayPhone(s.phone), s.relation, askFamily = people.none { it.askFamily }, alias = "", typed = false)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 2) {
             people.forEach { person ->

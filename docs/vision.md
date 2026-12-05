@@ -27,7 +27,7 @@ Nexus is a global product. Every parent should be able to speak to their phone i
 
 ## Status / what's built so far (updated 1 Dec 2026)
 
-Living execution status, the feature freeze and the closed-test date live in `plan.md`. Start at `AGENTS.md` if you are new to the repo. Head of `main` moved on 5 Dec 2026 with "explain this screen", then the same day with a setup guide from the first real-phone setup (phone-book suggestions on the Family step, a "Check these apps" page, and four phone-book "not found" fixes). 671 JVM tests. The founder's parents are the first testers. There is no Play Store release yet.
+Living execution status, the feature freeze and the closed-test date live in `plan.md`. Start at `AGENTS.md` if you are new to the repo. Head of `main` moved on 5 Dec 2026 with "explain this screen", then the same day with a setup guide from the first real-phone setup (phone-book suggestions on the Family step, a "Check these apps" page, and four phone-book "not found" fixes). 672 JVM tests. The founder's parents are the first testers. There is no Play Store release yet.
 
 Since this section was first written on 10 Nov 2026, the following also shipped: S14 dictated messages, S15 Near home, analytics and opt-in daily counts, UX sprints 1 and 2, language and region registries, multi-step voice and the safety guard, medicine reminders that ring with the app closed (PR #18), and an immediate per-app language switch. A native Hindi and Marathi string review, Play release prep, and the 14-day closed test are still ahead (closed test no earlier than about 9 Dec 2026; Console fee needs the founder's yes).
 

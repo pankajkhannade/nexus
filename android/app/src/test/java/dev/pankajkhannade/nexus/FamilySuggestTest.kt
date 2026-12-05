@@ -37,6 +37,15 @@ class FamilySuggestTest {
         assertEquals("", suggestFamily(book, "+91").first { it.name == "Aai" }.relation)
     }
 
+    @Test fun theNameToSayDropsTheRelationWord() {
+        val all = suggestFamily(book, "+91")
+        assertEquals("Pankaj", all.first { it.name == "Pankaj Son" }.sayName)
+        assertEquals("Chinu", all.first { it.name == "Chinu मुलगी" }.sayName)
+        assertEquals("Aai", all.first { it.name == "Aai" }.sayName)
+        assertEquals("Sunil Kaka Pune", all.first { it.name == "Sunil Kaka Pune" }.sayName)
+        assertEquals("Son", withoutRelationWords("Son"))
+    }
+
     @Test fun alreadyAddedPeopleAreSkippedAndAtMostSix() {
         val skip = setOf("+919822033333")
         assertTrue(suggestFamily(book, "+91", skipPhones = skip).none { it.name == "Priya" })

@@ -81,7 +81,7 @@ class SetupGuideUiTest {
         compose.onNodeWithText("Save").performScrollTo().performClick()
         compose.waitForIdle()
         val pankaj = model.setupPeople.single()
-        assertEquals("Pankaj Son", pankaj.name)
+        assertEquals("the name as she says it, without the relation word", "Pankaj", pankaj.name)
         assertEquals("+919822022222", pankaj.phone)
         assertEquals(Relation.SON, pankaj.relation)
         assertTrue("the first person gets Is-this-real questions", pankaj.askFamily)
