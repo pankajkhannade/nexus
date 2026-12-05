@@ -44,14 +44,14 @@ private fun CheckInput(model: NexusViewModel) {
     var text by remember { mutableStateOf(model.checkText) }
     var noText by remember { mutableStateOf(false) }
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        uri?.let(model::openCheckImage)
+        uri?.let(model::explainImage)
     }
     ParentScaffold(onBack = { model.clearCheck(); model.screen = Screen.Home }) {
         Text("🛡  " + stringResource(R.string.check_message), style = MaterialTheme.typography.headlineMedium)
-        if (model.checkImage != null) {
-            // An image was read but no text was found in it.
-            Text(stringResource(R.string.no_text_in_picture), style = MaterialTheme.typography.bodyLarge)
-        }
+        // Explain this screen (5 Dec 2026): the photo picker, then the spoken card. The first and biggest choice.
+        BigButton(stringResource(R.string.explain_screenshot), {
+            pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }, Modifier.testTag("explain_screenshot"))
         BigButton(stringResource(R.string.paste_message), {
             val clip = clipboardText(context)
             if (clip.isNullOrBlank()) noText = true else model.openCheck(clip)
@@ -63,9 +63,6 @@ private fun CheckInput(model: NexusViewModel) {
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         )
         BigButton(stringResource(R.string.check), { model.openCheck(text) }, enabled = text.isNotBlank(), kind = ButtonKind.Secondary)
-        BigButton(stringResource(R.string.pick_screenshot), {
-            pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-        }, kind = ButtonKind.Secondary)
         OutlinedPanel {
             Text(stringResource(R.string.share_guide_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.share_guide), style = MaterialTheme.typography.bodyLarge)
@@ -100,24 +97,15 @@ private fun VerdictView(model: NexusViewModel, verdict: Verdict) {
         val target = sendingTo
         when {
             target != null -> {
-                val howTo = when {
-                    model.checkImage != null && hasWhatsApp -> R.string.whatsapp_pick_chat
-                    model.checkImage != null -> R.string.share_pick_app
-                    hasWhatsApp -> R.string.whatsapp_will_open
-                    else -> R.string.sms_will_open
-                }
+                val howTo = if (hasWhatsApp) R.string.whatsapp_will_open else R.string.sms_will_open
                 Text(stringResource(howTo, shownName(target)), style = MaterialTheme.typography.bodyLarge)
                 BigButton(stringResource(R.string.ok), {
                     sendingTo = null
                     model.record(Event.ASK_FAMILY)
                     val ask = context.getString(R.string.is_this_real)
-                    val image = model.checkImage
-                    if (image != null) {
-                        askFamilyWithImage(context, image, askFamilyText(model.checkText, ask))
-                    } else {
-                        if (hasWhatsApp) model.speak(R.string.coach_whatsapp_send) else model.speak(R.string.coach_sms_send)
-                        askFamilyByText(context, target.phone, askFamilyText(model.checkText, ask))
-                    }
+                    // A screenshot's words go as text (what the phone read); the picture itself is never copied.
+                    if (hasWhatsApp) model.speak(R.string.coach_whatsapp_send) else model.speak(R.string.coach_sms_send)
+                    askFamilyByText(context, target.phone, askFamilyText(model.checkText, ask))
                 })
             }
             choosing -> askers.forEach { person ->

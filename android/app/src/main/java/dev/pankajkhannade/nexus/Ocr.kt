@@ -1,17 +1,19 @@
 package dev.pankajkhannade.nexus
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.suspendCancellableCoroutine
-import java.io.File
 import kotlin.coroutines.resume
 
 /**
- * Reads text from a shared screenshot on the phone with ML Kit's bundled Latin and Devanagari models.
+ * Reads text from a shared screenshot on the phone with ML Kit's bundled Latin and Devanagari models,
+ * straight from the shared picture (no copy is made).
  * No image or text leaves the phone. Returns "" when nothing readable is found.
  */
 suspend fun readImageText(context: Context, uri: Uri): String {
@@ -30,10 +32,15 @@ suspend fun readImageText(context: Context, uri: Uri): String {
     return lines.joinToString("\n")
 }
 
-/** Copies a shared image into Nexus's cache so it can be re-shared to WhatsApp through our FileProvider. */
-fun copyToCache(context: Context, uri: Uri): File? = runCatching {
-    val dir = File(context.cacheDir, "shared").apply { mkdirs() }
-    val file = File(dir, "check.jpg")
-    context.contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } } ?: return null
-    file
+/**
+ * A small in-memory copy of the picture (longest side up to [maxSide] px) for the optional on-device model.
+ * Never written to disk; the caller recycles it.
+ */
+fun decodeForModel(context: Context, uri: Uri, maxSide: Int = 1024): Bitmap? = runCatching {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    var sample = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
+    val options = BitmapFactory.Options().apply { inSampleSize = sample }
+    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
 }.getOrNull()

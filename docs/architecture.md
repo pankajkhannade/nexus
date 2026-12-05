@@ -47,7 +47,11 @@ The earlier web prototype at the repository root (`src/`, `server/`, `package.js
 | `Phone.kt` | The single E.164 normaliser for every save path. |
 | `NearHome.kt` | Need tiles (groceries, medicines, doctor, ride, home help, emergency) and the app catalogue. `asksAboutTaking` in `Doses.kt` steers "goli ghyaychi" to today's dose, not the pharmacy tile. |
 | `Doses.kt`, `DoseAlarm.kt` | Up to four medicine times. Alarms: `AlarmManager.setAlarmClock` → `DoseRingReceiver` → full-screen notification → medicine card. Reschedule is idempotent: app start, each ring, boot, update, clock change, permission grant. |
-| `Safety.kt`, `Ocr.kt` | On-device "Is this safe?" rules. Screenshots go through ML Kit Text Recognition on a device; JVM tests use the text path. |
+| `Safety.kt`, `Ocr.kt` | On-device "Is this safe?" rules. Screenshots go through ML Kit Text Recognition (bundled Latin + Devanagari models) straight from the shared URI; `decodeForModel` makes an in-memory bitmap for layer 2. Nothing is copied to disk. JVM tests fake `model.ocr`. |
+| `Explain.kt` | Layer 1 of "explain this screen": pure Kotlin. `explain(text, now)` → `Explanation` (kind, tone, one action, amount in Indian grouping, appointment and reminder time, gist). Order is the safety rule: scam → one-time code → careful → money out/in → date → "it says". |
+| `ExplainText.kt`, `ExplainScreen.kt` | The one spoken sentence (mr/hi/en templates), "tomorrow, 7 December, 10:30 in the morning", and the card (tone banner, sentence, ✨ line, Say it again, Why?, one pinned action). |
+| `SmartExplain.kt`, `ModelDownload.kt`, `gemma/` + `nogemma/` `GemmaRuntime.kt` | Layer 2 (optional). `SmartEngine` seam; `DeviceSmartEngine` tries Gemini Nano (ML Kit GenAI Prompt API, `genai-prompt` 1.0.0-beta2) then Gemma 3n (MediaPipe, only with `-PnexusGemma=true`). `smartPrompt` carries layer 1's decision; `vetSmart` drops reassuring, linked, numbered, wrong-script or over-long words. 8 s timeout. `ModelDownload` = WorkManager on unmetered, resumable (HTTP Range), SHA-256 checked, deletable. |
+| `Reminders.kt` | Reminders set from the card (kind + times only, max 8), rung through `DoseRingReceiver` and rescheduled by `DoseBootReceiver`. |
 | `Languages.kt`, `Regions.kt` | Language registry (mr / hi / en today) and the India region pack (PIN rules, emergency numbers, ride apps, address search). New languages and countries must be packs, not hard-coded branches. |
 | `Practice.kt` | Leave-behind practice before the child hands over the phone. |
 | `Analytics.kt`, `Usage.kt`, `Metrics.kt`, `Upload.kt` | Event log (enums and numbers only — `PrivacySchemaTest` fails the build if a text field is added), How Nexus is doing, WorkManager upload to `BuildConfig.METRICS_URL`. |
@@ -94,9 +98,21 @@ DoseRingReceiver → notification → DoseDue screen (show-over-lock on, then of
 EventLog → (opt-in) WorkManager → Cloudflare Worker
 ```
 
+### Explain this screen (5 Dec 2026)
+
+1. Share → `MainActivity.handleShare` (image → `explainImage(uri)`, text → `explainText`). In app: Is this safe? → Explain a screenshot (photo picker).
+2. `model.ocr(uri)` (ML Kit, in memory) → `explain(text, clock())` → `explainSentence(...)`. The card shows and the sentence is spoken. `explain_shown` (+ kind) is logged.
+3. If Family settings → Smarter explanations is on: `smart.generate(smartPrompt(...), bitmap)` with an 8 s timeout → `vetSmart` → shown as a ✨ line and spoken after layer 1, or dropped. `explain_smart` ok/false is logged. Layer 2 never changes the kind, colour, sentence or action.
+4. Action: Call → the normal call countdown; Remind → `addReminder` + `rescheduleReminders` (needs notifications; exact alarms when allowed); OK → home. Why? → the existing verdict screen.
+
+**Layer 2 routes and what the founder must do**
+
+- **Gemini Nano (works today, no founder action):** shown only where `Generation.getClient().checkStatus()` says AVAILABLE, DOWNLOADABLE or DOWNLOADING (Pixel 9 and later, Galaxy S25 and later, some OnePlus/Xiaomi/Honor flagships). The phone downloads Nano itself. Marathi/Hindi quality is not documented by Google; `vetSmart` drops wrong-script answers, so the worst case is no ✨ line.
+- **Gemma 3n (built, hidden):** needs (1) the founder to sign in to Hugging Face and accept the Gemma license for `google/gemma-3n-E2B-it-litert-preview` (we did not); (2) host `gemma-3n-E2B-it-int4.task` (~3 GB) at an HTTPS URL that supports Range requests, after checking the Gemma terms allow that redistribution (get a specialist's view if unsure); (3) build with `-PnexusGemma=true -PnexusGemmaUrl=… -PnexusGemmaSha256=… -PnexusGemmaBytes=…`, arm64 only (adds ~37 MB native code). The toggle then appears on Android 12+ phones with ~8 GB RAM. The MediaPipe vision path compiles but has not run on a real phone yet.
+
 ## What this app deliberately does not do
 
 - No accounts, and no backend for people or places.
-- No accessibility service, no reading of other apps' screens, no private ride-app APIs.
+- No accessibility service, no reading of other apps' screens (a screenshot is read only when the parent shares it), no private ride-app APIs.
 - No fare estimate yet (planned later as an offline Pune RTA meter estimate; see [ride-price-compare-2026-11-25.md](ride-price-compare-2026-11-25.md)).
 - No in-house remote control of the parent's phone.

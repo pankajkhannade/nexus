@@ -18,7 +18,20 @@ android {
         // Opt-in daily counts upload (Upload.kt, backend/metrics-worker). Override: -PnexusMetricsUrl=https://...
         val metricsUrl = (project.findProperty("nexusMetricsUrl") as String?) ?: "https://nexus-metrics.safe2eat-api.workers.dev/v1/daily"
         buildConfigField("String", "METRICS_URL", "\"$metricsUrl\"")
+        // Explain this screen, layer 2, route 2 (Gemma 3n download). Hidden unless all three are set and the
+        // runtime is compiled in (-PnexusGemma=true). See docs/decisions.md, 5 Dec 2026.
+        val gemmaUrl = (project.findProperty("nexusGemmaUrl") as String?).orEmpty()
+        val gemmaSha = (project.findProperty("nexusGemmaSha256") as String?).orEmpty().lowercase()
+        val gemmaBytes = (project.findProperty("nexusGemmaBytes") as String?)?.toLongOrNull() ?: 0L
+        buildConfigField("String", "GEMMA_MODEL_URL", "\"$gemmaUrl\"")
+        buildConfigField("String", "GEMMA_MODEL_SHA256", "\"$gemmaSha\"")
+        buildConfigField("long", "GEMMA_MODEL_BYTES", "${gemmaBytes}L")
     }
+
+    // The Gemma runtime (MediaPipe LLM Inference, ~26 MB native per ABI) is opt-in at build time so the
+    // default sideload APK stays under 25 MB. src/nogemma/ is a stub; src/gemma/ is the real thing.
+    val gemmaRuntime = (project.findProperty("nexusGemma") as String?) == "true"
+    sourceSets["main"].java.srcDir(if (gemmaRuntime) "src/gemma/java" else "src/nogemma/java")
 
     buildTypes {
         release {
@@ -80,6 +93,14 @@ dependencies {
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    // Explain this screen, layer 2: Gemini Nano through ML Kit GenAI (AICore). beta2 is the newest release
+    // built for Kotlin 2.0; beta3+ need Kotlin 2.3 (docs/decisions.md, 5 Dec 2026).
+    implementation("com.google.mlkit:genai-prompt:1.0.0-beta2")
+    if ((project.findProperty("nexusGemma") as String?) == "true") {
+        implementation("com.google.mediapipe:tasks-genai:0.10.35")
+        // MPImage / BitmapImageBuilder for the picture in a vision prompt.
+        implementation("com.google.mediapipe:tasks-core:0.10.35")
+    }
     // Opt-in daily metrics upload: runs once a day with backoff, survives restarts.
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     debugImplementation("androidx.compose.ui:ui-tooling")

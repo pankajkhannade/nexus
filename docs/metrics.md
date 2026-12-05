@@ -51,6 +51,9 @@ error code, setup step (or a plan's step count / position), guard reason (a fixe
 | `step_done` | A plan step's action opened another app | step = position (1-based), category |
 | `step_skipped` | A plan step was skipped | step = position; ok = true (parent skipped, or not needed after "it worked"), false (plan cancelled or replaced) |
 | `guard_blocked` | The guard stopped or questioned an outgoing message | guard = `secret_code`, `long_number`, `location` or `name_unsure` |
+| `explain_shown` | An "explain this screen" card was shown (added 2026-12-05) | explain = `scam`, `careful`, `otp`, `debit`, `credit`, `appointment`, `info`, `no_text` |
+| `explain_smart` | Layer 2 answered (added 2026-12-05) | ok = true (✨ line shown), false (timed out, empty or dropped by the guard) |
+| `reminder_set` | A reminder was set from the card | |
 
 End reasons: `user_done` (Done tapped), `complete` (a whole command heard), `silence`, `no_speech`, `max_time` (60 s),
 `error` (failed before any words), `cut_off` (failed after words were heard), `cancelled` (Stop).
@@ -107,6 +110,7 @@ Every percentage is shown with its raw counts (`7 of 9 (78%)`), on the phone, in
 - **Multi-step share** = `multi_step_started` / voice attempts. Tells us whether parents actually say two things at once (the LFM3 report assumed they would).
 - **Step completion** = `step_done` / steps done + skipped; **step skip rate** = `step_skipped` (ok=true) / steps done + skipped. A high skip rate on step 2 means the plan guessed something the parent didn't want.
 - **Guard stops** by category per week. `secret_code` is the one to read: each is a moment a PIN or OTP nearly left the phone. `name_unsure` counts "Which one?" for ties and the name confirm; it should fall as families save distinct names.
+- Daily count keys (5 Dec 2026, explain this screen): `explain_shown`, `explain_{scam|careful|otp|debit|credit|appointment|info|no_text}`, `explain_smart_added`, `explain_smart_dropped`, `reminder_set`. No Worker change needed (it checks the key shape).
 - Daily count keys: `multi_step_started`, `multi_step_{2..5}`, `step_done`, `step_skipped`, `step_cancelled`, `guard_blocked`, `guard_{secret_code|long_number|location|name_unsure}`. Summary JSON: `multi_step_started`, `steps_done`, `steps_skipped`, `guard_blocked` (by category).
 
 ## The upload (opt-in)

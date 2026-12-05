@@ -31,6 +31,8 @@ sealed interface Screen {
     data object NotUnderstood : Screen
     data class Calling(val person: Person) : Screen
     data object Safety : Screen
+    /** Explain this screen (5 Dec 2026): the spoken card for a shared screenshot or message. */
+    data object Explain : Screen
     data object Ride : Screen
     data object Settings : Screen
     data object Privacy : Screen
@@ -136,8 +138,8 @@ class NexusViewModel(app: Application) : AndroidViewModel(app) {
     private fun track(
         type: EventType, lang: Lang? = null, command: CommandType? = null, source: Source? = null, end: EndReason? = null,
         perm: Perm? = null, category: AppCategory? = null, ok: Boolean? = null, ms: Long? = null, chars: Int? = null,
-        code: Int? = null, step: Int? = null, guard: GuardReason? = null,
-    ) = track(UsageEvent(nowMs, type, lang, command, source, end, perm, category, ok, ms, chars, code, step, guard))
+        code: Int? = null, step: Int? = null, guard: GuardReason? = null, explain: ExplainKind? = null,
+    ) = track(UsageEvent(nowMs, type, lang, command, source, end, perm, category, ok, ms, chars, code, step, guard, explain))
 
     fun metrics(): MetricsReport = computeMetrics(events.all(), nowMs)
 
@@ -344,8 +346,6 @@ class NexusViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- Is this safe? ----
     var checkText by mutableStateOf("")
-    var checkImage by mutableStateOf<File?>(null)
-        private set
     var checking by mutableStateOf(false)
         @androidx.annotation.VisibleForTesting internal set
     var verdict by mutableStateOf<Verdict?>(null)
@@ -353,8 +353,8 @@ class NexusViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
-            // A screenshot from an earlier check is not kept between sessions.
-            withContext(Dispatchers.IO) { File(app.cacheDir, "shared/check.jpg").delete() }
+            // Builds before 5 Dec 2026 kept the last checked screenshot in the cache; remove it. Pictures are now never copied.
+            withContext(Dispatchers.IO) { File(app.cacheDir, "shared").deleteRecursively() }
             // A plan older than 30 minutes is dropped on load (in memory; the next save writes it out).
             saved = store.read().let { s -> if (s.plan?.expired(nowMs) == true) s.copy(plan = null) else s }
             usage = store.readUsage()
@@ -367,6 +367,7 @@ class NexusViewModel(app: Application) : AndroidViewModel(app) {
             if (saved.setupDone && !saved.practiceDone) startPractice()
             if (saved.home.isSet && !saved.home.hasCoordinates) locate(saved.home.address)
             if (saved.setupDone) rescheduleDoses(app, saved.doses)
+            rescheduleReminders(app, saved.reminders)
             pendingDoseId?.let { showDose(it); pendingDoseId = null }
             refreshVoiceMode()
             // Warm the in-memory phone-book index so names can bias the recogniser.
@@ -524,7 +525,9 @@ class NexusViewModel(app: Application) : AndroidViewModel(app) {
         awayCategory = null
         usage = Usage()
         feedback = Feedback()
-        update(saved.copy(installDay = 0, lastCab = "", language = "", messageExplained = false, country = "India", dial = "+91", countryCode = "IN", pincode = "", services = emptyMap(), countdownSeconds = DEFAULT_COUNTDOWN, practiceDone = true, plan = null))
+        update(saved.copy(installDay = 0, lastCab = "", language = "", messageExplained = false, country = "India", dial = "+91", countryCode = "IN", pincode = "", services = emptyMap(), countdownSeconds = DEFAULT_COUNTDOWN, practiceDone = true, plan = null, reminders = emptyList(), smartExplain = false))
+        smart = NoSmartEngine
+        clearExplain()
         // Fixtures are a Marathi parent unless a test picks another language (the JVM itself is in English).
         setupLanguage = DEFAULT_LANGUAGE
         runningStep = null
@@ -1186,10 +1189,10 @@ class NexusViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Everything Nexus says aloud goes through here, so tests can check what was said and when. */
-    fun say(text: String) {
+    fun say(text: String, queue: Boolean = false) {
         spoken += text
         if (spoken.size > 20) spoken.removeAt(0)
-        speaker.speak(language, text)
+        speaker.speak(language, text, queue)
     }
 
     /** The last 20 spoken lines, in memory only (tests read it; nothing is stored or uploaded). */
@@ -1372,7 +1375,6 @@ class NexusViewModel(app: Application) : AndroidViewModel(app) {
     // ---- Is this safe? ----
 
     fun openCheck(text: String) {
-        checkImage = null
         checkText = text
         verdict = if (text.isBlank()) null else checkMessage(text)
         if (text.isNotBlank()) record(Event.SAFETY_CHECK)
@@ -1380,28 +1382,8 @@ class NexusViewModel(app: Application) : AndroidViewModel(app) {
         verdict?.let { speakVerdict(it) }
     }
 
-    fun openCheckImage(uri: Uri) {
-        screen = Screen.Safety
-        checking = true
-        verdict = null
-        checkText = ""
-        viewModelScope.launch {
-            val app = getApplication<Application>()
-            val file = withContext(Dispatchers.IO) { copyToCache(app, uri) }
-            checkImage = file
-            val text = file?.let { readImageText(app, Uri.fromFile(it)) }.orEmpty()
-            Log.i("NexusSafety", "ocr chars=${text.length}")
-            checkText = text
-            verdict = if (text.isBlank()) null else checkMessage(text)
-            checking = false
-            record(Event.SAFETY_CHECK)
-            verdict?.let { speakVerdict(it) }
-        }
-    }
-
     fun clearCheck() {
         checkText = ""
-        checkImage = null
         verdict = null
     }
 
@@ -1411,6 +1393,7 @@ class NexusViewModel(app: Application) : AndroidViewModel(app) {
         speaker.speak(language, listOf(ctx.getString(verdictTitle(v.level)), first).filter { it.isNotBlank() }.joinToString(". "))
     }
 
+    /** Share → Nexus: a screenshot or a message gets the "Explain this screen" card. */
     fun handleShare(intent: Intent) {
         if (intent.action != Intent.ACTION_SEND) return
         val type = intent.type.orEmpty()
@@ -1420,12 +1403,169 @@ class NexusViewModel(app: Application) : AndroidViewModel(app) {
             } else {
                 @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_STREAM)
             }
-            uri?.let(::openCheckImage)
+            uri?.let(::explainImage)
         } else {
             val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
-            if (text.isNotEmpty()) openCheck(text)
+            if (text.isNotEmpty()) explainText(text)
         }
     }
+
+    // ---- Explain this screen (Explain.kt, ExplainText.kt, SmartExplain.kt; 5 Dec 2026) ----
+
+    var explanation by mutableStateOf<Explanation?>(null)
+        private set
+    /** The sentence on the card and in the voice, in the parent's language. */
+    var explainLine by mutableStateOf("")
+        private set
+    /** Reading the picture (OCR). */
+    var explaining by mutableStateOf(false)
+        private set
+    /** Layer 2's extra words, after [vetSmart]; null until (unless) they arrive. */
+    var smartLine by mutableStateOf<String?>(null)
+        private set
+    var smartBusy by mutableStateOf(false)
+        private set
+    /** The reminder set from this card, for the "✓ I'll remind you" line. */
+    var reminderSet by mutableStateOf<Reminder?>(null)
+        private set
+    /** Set when a reminder could not be set because notifications are off. */
+    var reminderBlocked by mutableStateOf(false)
+        private set
+    private var explainJob: kotlinx.coroutines.Job? = null
+
+    /** Text from a picture. A seam so JVM tests don't need ML Kit; the picture is read where it is, never copied. */
+    @androidx.annotation.VisibleForTesting
+    internal var ocr: suspend (Uri) -> String = { readImageText(getApplication(), it) }
+    /** A small copy of the picture for layer 2 (in memory only). Null when layer 2 is off. */
+    @androidx.annotation.VisibleForTesting
+    internal var pictureForModel: suspend (Uri) -> android.graphics.Bitmap? = { decodeForModel(getApplication(), it) }
+    /** Layer 2. Tests swap in a fake. */
+    @androidx.annotation.VisibleForTesting
+    internal var smart: SmartEngine = DeviceSmartEngine(app)
+    /** "Now" for dates in messages; shifted by [dayOffset] like [today]. Tests pin it. */
+    @androidx.annotation.VisibleForTesting
+    internal var clock: () -> java.time.LocalDateTime = { java.time.LocalDateTime.now().plusDays(dayOffset) }
+
+    /** The person the card sends the parent to: the Ask-family person, else the first saved. */
+    fun explainChild(): Person? = helpers().firstOrNull()
+
+    fun explainImage(uri: Uri) {
+        clearExplain()
+        screen = Screen.Explain
+        explaining = true
+        explainJob = viewModelScope.launch {
+            val text = runCatching { ocr(uri) }.getOrDefault("")
+            Log.i("NexusExplain", "ocr chars=${text.length}")
+            val picture = if (saved.smartExplain) runCatching { pictureForModel(uri) }.getOrNull() else null
+            showExplanation(text, picture)
+        }
+    }
+
+    fun explainText(text: String) {
+        clearExplain()
+        screen = Screen.Explain
+        explainJob = viewModelScope.launch { showExplanation(text, null) }
+    }
+
+    private suspend fun showExplanation(text: String, picture: android.graphics.Bitmap?) {
+        val now = clock()
+        val e = explain(text, now)
+        val ctx = getApplication<Application>().inLanguage(language)
+        val child = explainChild()?.let(::nameOf)
+        explanation = e
+        checkText = text
+        explainLine = explainSentence(ctx, e, child, now)
+        explaining = false
+        record(Event.SAFETY_CHECK)
+        track(EventType.EXPLAIN_SHOWN, explain = e.kind)
+        say(explainLine)
+        if (!saved.smartExplain || (text.isBlank() && picture == null)) return
+        smartBusy = true
+        val raw = smart.generate(smartPrompt(text, e, language, child ?: ""), picture)
+        picture?.recycle()
+        val vetted = vetSmart(raw, language, e, child ?: "", askLine(ctx, child))
+        smartBusy = false
+        track(EventType.EXPLAIN_SMART, ok = vetted != null)
+        if (vetted != null && explanation === e) {
+            smartLine = vetted
+            say(vetted, queue = true)
+        }
+    }
+
+    /** 🔁 Say it again: the card's sentence, and layer 2's words if any. */
+    fun repeatExplanation() {
+        if (explainLine.isBlank()) return
+        say(listOfNotNull(explainLine, smartLine).joinToString(" "))
+    }
+
+    /** The card's call button: the usual call screen with its countdown and Stop. */
+    fun callFromExplain() {
+        val person = explainChild() ?: return
+        speaker.stop()
+        startCall(person)
+    }
+
+    /** ⏰ on an appointment card. Needs notifications; exact time when the phone allows it. */
+    fun setExplainReminder() {
+        val e = explanation ?: return
+        val appt = e.appointment ?: return
+        val at = e.remindAt ?: return
+        val app = getApplication<Application>()
+        if (!canNotifyDoses(app)) {
+            reminderBlocked = true
+            val child = explainChild()?.let(::nameOf) ?: app.inLanguage(language).getString(R.string.explain_tail_ask_family)
+            say(app.inLanguage(language).getString(R.string.explain_reminder_blocked, child))
+            return
+        }
+        val reminder = Reminder(java.util.UUID.randomUUID().toString(), appt.kind, epochMs(at), epochMs(appt.at), appt.hasTime)
+        update(saved.copy(reminders = addReminder(saved.reminders, reminder, System.currentTimeMillis())))
+        rescheduleReminders(app, saved.reminders)
+        reminderSet = reminder
+        track(EventType.REMINDER_SET)
+        val ctx = app.inLanguage(language)
+        say(ctx.getString(R.string.explain_reminder_set, whenPhrase(ctx, at, true, clock(), short = true)))
+    }
+
+    /** "Why?" on a warning: the Is-this-safe verdict with every reason, Ask family and Money gone. */
+    fun explainWhy() {
+        val e = explanation ?: return
+        verdict = e.verdict
+        speaker.stop()
+        screen = Screen.Safety
+    }
+
+    fun closeExplain() {
+        speaker.stop()
+        clearExplain()
+        clearCheck()
+        screen = Screen.Home
+    }
+
+    fun clearExplain() {
+        explainJob?.cancel()
+        explainJob = null
+        explanation = null
+        explainLine = ""
+        explaining = false
+        smartLine = null
+        smartBusy = false
+        reminderSet = null
+        reminderBlocked = false
+    }
+
+    // ---- Smarter explanations (Family settings) ----
+
+    fun setSmartExplain(on: Boolean) {
+        update(saved.copy(smartExplain = on))
+        if (on) smart.prepare()
+    }
+
+    fun deleteSmartModel() {
+        smart.delete()
+        update(saved.copy(smartExplain = false))
+    }
+
+    suspend fun smartAvailability(): SmartAvailability = smart.availability()
 
     companion object {
         const val MAX_PEOPLE = 6

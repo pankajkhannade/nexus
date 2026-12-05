@@ -306,9 +306,20 @@ How to run it without wasting time:
 
 - Command, from `android/`: `./gradlew testDebugUnitTest` then `./gradlew verifyRoborazziDebug`. `./gradlew test` is equivalent for host tests (release-variant host tests are off).
 - Notable additions since the 10 Nov playbook: metrics and upload tests, UX sprint 1 and 2 UI and screenshot tests, multi-step and guard tests, language-pack tests, `DoseAlarmUiTest`, `VoiceFuzzTest` (4,000 seeded phrases) and `UnderstoodFuzzUiTest`.
-- Version pins are unchanged: AGP 8.7.3, Kotlin 2.0.21, Robolectric 4.16, Roborazzi 1.60.0 (do not bump Roborazzi past 1.60.0 until Kotlin is 2.3+; see above).
+- Version pins: AGP 8.7.3, Kotlin 2.1.21 (since 5 Dec 2026), Robolectric 4.16, Roborazzi 1.60.0 (do not bump Roborazzi past 1.60.0 until Kotlin is 2.3+; see above).
 - There is no GitHub Actions (or other) workflow in this repository. A green local run is the gate.
 - **`testDebugUnitTest` alone does not fail when a screenshot has drifted.** Only `verifyRoborazziDebug` turns on Roborazzi's verify reporter. Always run both. On 1 Dec 2026, 532 unit tests were green and `verifyRoborazziDebug` then failed 4 goldens that still showed the old compact language chips from before the 23 Nov language switch. Those four were re-recorded: `family_settings_en.png`, `ux2/countdown_setting_360_mr.png`, `ux2/setup_step1_360_mr.png`, `ux2/setup_step1_360_mr_fs20.png`.
+
+## Explain this screen (2026-12-05)
+
+- 640 JVM tests (+108). Kotlin is now 2.1.21 (pinned by `genai-prompt` 1.0.0-beta2; see `docs/decisions.md`). Roborazzi stays 1.60.0.
+- `ExplainTest` (pure, 60): realistic Indian fixtures in mr/hi/en/Hinglish: SBI/KYC/lookalike links, electricity cut tonight, parcel stuck, lottery, refund, "sent by mistake", UPI collect, AnyDesk, police; genuine bank OTPs (still "never share", code never in the sentence); debits/credits with Indian grouping (₹1,25,000) that need an account word; doctor, lab, bill and wedding dates in numeric, month-name, उद्या/कल/परवा and day-period forms; status-bar clocks ignored; past or too-soon times give no reminder; plain information; no text. Fixed "now" = 2026-12-05 10:00.
+- `SmartExplainTest` (11): the prompt carries layer 1's decision; `vetSmart` drops reassurance in three languages, links, 4+ digit numbers, wrong script, too-long; Gemma qualification and configuration (hidden in this build).
+- `ModelDownloadTest` (5): full download, resume after a dropped connection, server ignoring Range, bad checksum deletes the part, short file retried.
+- `ReminderTest` (5, Robolectric): saved/read back; only kind + times stored; ordering, de-dup, max 8.
+- `ExplainUiTest` (17, Robolectric): ACTION_SEND image/* with a fake OCR → red card, spoken sentence, Call → calling screen; text share; reading spinner; OTP code never spoken; appointment → reminder saved, alarm set, notification without the message; notifications off → blocked panel; info card has no Why? and never "Safe"; Why? → verdict screen; Marathi sentence; layer 2 off by default, adds a ✨ line, cannot turn a scam safe, timeout leaves layer 1, wrong language dropped; usage log keeps only the kind; delete model turns the switch off.
+- `ExplainScreenshotTest` (10 goldens in `src/test/roborazzi/explain/`): red scam in mr/hi/en, amber OTP (hi) and debit (mr), plain appointment (en) and info (hi), reminder set (mr), ✨ line (en), Settings switch (mr).
+- **Emulator on this box after a reset:** `/dev/kvm` exists but the `box` user can't open it, and emulator 36 refuses `-accel off` unless `ANDROID_I_WANT_MY_TCG=yes` is set. Start it with that variable, in the background, at the start of a session.
 
 ## QA pass 2026-11-25
 - `DoseAlarmUiTest`: exact alarms off -> nothing set and "Allow alarms" opens the system page; notifications off -> asked first; the ring posts a full-screen notification and sets tomorrow's ring; opening the card takes the notification down; leaving the card turns show-over-lock off; reboot/update/clock/permission broadcasts reach the receiver.

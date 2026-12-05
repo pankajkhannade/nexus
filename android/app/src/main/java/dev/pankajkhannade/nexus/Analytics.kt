@@ -52,7 +52,13 @@ enum class EventType(val key: String) {
     /** A medicine alarm opened. The medicine name is not logged. */
     DOSE_DUE("dose_due"),
     /** The parent answered a medicine alarm. [UsageEvent.ok] = taken. */
-    DOSE_ANSWER("dose_answer");
+    DOSE_ANSWER("dose_answer"),
+    /** "Explain this screen" showed a card; [UsageEvent.explain] = the verdict kind only, never the text. */
+    EXPLAIN_SHOWN("explain_shown"),
+    /** Layer 2 finished: [UsageEvent.ok] = it added words (false = timed out, failed or was thrown away). */
+    EXPLAIN_SMART("explain_smart"),
+    /** A reminder was set from the card. No time, no text. */
+    REMINDER_SET("reminder_set");
 
     companion object {
         fun from(key: String): EventType? = entries.firstOrNull { it.key == key }
@@ -170,6 +176,7 @@ data class UsageEvent(
     val code: Int? = null,
     val step: Int? = null,
     val guard: GuardReason? = null,
+    val explain: ExplainKind? = null,
 ) {
     fun toJson(): String = JSONObject().apply {
         put("t", t); put("e", type.key)
@@ -185,6 +192,7 @@ data class UsageEvent(
         code?.let { put("code", it) }
         step?.let { put("step", it) }
         guard?.let { put("guard", it.key) }
+        explain?.let { put("explain", it.key) }
     }.toString()
 
     companion object {
@@ -206,6 +214,7 @@ data class UsageEvent(
                 code = if (j.has("code")) j.getInt("code") else null,
                 step = if (j.has("step")) j.getInt("step") else null,
                 guard = j.optString("guard").let(GuardReason::from),
+                explain = j.optString("explain").let(ExplainKind::from),
             )
         }.getOrNull()
     }

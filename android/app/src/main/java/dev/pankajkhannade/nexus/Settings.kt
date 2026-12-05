@@ -30,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** S11 Family settings (child scale). Reached by holding the home hint for 2 seconds. */
@@ -112,6 +114,7 @@ fun SettingsScreen(model: NexusViewModel) {
             if (saved.doses.isNotEmpty()) {
                 BigButton(stringResource(R.string.dose_send), { model.sendDoseSummary() }, kind = ButtonKind.Secondary)
             }
+            SmartSection(model)
             BigButton("🎤  " + stringResource(R.string.retest_mic), {
                 if (granted(context, Manifest.permission.RECORD_AUDIO)) model.startListening() else model.screen = Screen.Home
             }, kind = ButtonKind.Secondary)
@@ -240,5 +243,56 @@ fun PrivacyScreen(model: NexusViewModel, onBack: () -> Unit) {
             }
         }
         BigButton(stringResource(R.string.back), onBack, kind = ButtonKind.Secondary)
+    }
+}
+
+/**
+ * Layer 2 of "explain this screen". Shown only when this phone can run a model (Gemini Nano built in, or
+ * Gemma when this build carries it and the phone has the memory). Off by default.
+ */
+@Composable
+private fun SmartSection(model: NexusViewModel) {
+    val on = model.saved.smartExplain
+    var availability by remember { mutableStateOf<SmartAvailability>(SmartAvailability.Unavailable) }
+    LaunchedEffect(on) {
+        while (true) {
+            availability = model.smartAvailability()
+            val downloading = (availability as? SmartAvailability.Gemma)?.state.let {
+                it == ModelState.DOWNLOADING || it == ModelState.WAITING_FOR_WIFI
+            }
+            if (!on || !downloading) break
+            delay(2_000)
+        }
+    }
+    val a = availability
+    if (a == SmartAvailability.Unavailable) return
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("smart_section")) {
+        Text(stringResource(R.string.smart_title), style = MaterialTheme.typography.titleLarge)
+        val body = when (a) {
+            is SmartAvailability.Nano -> stringResource(if (a.needsDownload) R.string.smart_nano_download else R.string.smart_nano)
+            is SmartAvailability.Gemma -> stringResource(R.string.smart_gemma, "%.1f GB".format(java.util.Locale.ROOT, a.bytes / 1e9))
+            else -> ""
+        }
+        Text(body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BigButton((if (on) "✓ " else "") + stringResource(R.string.smart_on), { model.setSmartExplain(true) }, Modifier.weight(1f).testTag("smart_on"),
+                kind = if (on) ButtonKind.Primary else ButtonKind.Secondary)
+            BigButton((if (!on) "✓ " else "") + stringResource(R.string.smart_off), { model.setSmartExplain(false) }, Modifier.weight(1f).testTag("smart_off"),
+                kind = if (!on) ButtonKind.Primary else ButtonKind.Secondary)
+        }
+        if (a is SmartAvailability.Gemma) {
+            val status = when (a.state) {
+                ModelState.WAITING_FOR_WIFI -> stringResource(R.string.smart_waiting_wifi, a.percent)
+                ModelState.DOWNLOADING -> stringResource(R.string.smart_downloading, a.percent)
+                ModelState.READY -> stringResource(R.string.smart_ready)
+                ModelState.FAILED -> stringResource(R.string.smart_failed)
+                ModelState.NOT_DOWNLOADED -> null
+            }
+            if (status != null) Text(status, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("smart_status"))
+            if (a.state != ModelState.NOT_DOWNLOADED) {
+                BigButton(stringResource(R.string.smart_delete), { model.deleteSmartModel() }, kind = ButtonKind.Quiet)
+            }
+        }
+        Text(stringResource(R.string.smart_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

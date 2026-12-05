@@ -4,6 +4,15 @@ All notable changes to Nexus. Dates are IST.
 
 ## [Unreleased]
 
+### Explain this screen (2026-12-05)
+- **Share a screenshot (or a message) to Nexus and a big card explains it in one sentence, read aloud** in the app language. Or tap "Is this safe?" → "📷 Explain a screenshot" and pick a photo.
+- The card has a colour: red (likely a scam), amber (a one-time code, money gone out, or "be careful": ask your child) or plain (information). It has **one** big action: call your child, set a reminder, or OK. "🔁 Say it again" repeats it. "Why?" opens the warning signs.
+- One-time codes always get "never share it, even a bank won't ask", even when the message is real. Bank debits and credits say the amount in Indian style (₹1,25,000). Appointments, bills and events with a date or time offer "⏰ Remind me", which rings like a medicine alarm (needs notifications).
+- **Smarter explanations (optional, off by default):** in Family settings, only on phones with built-in Gemini Nano (Pixel 9 and later, Galaxy S25 and later, and others). It adds a "✨" line under the card. It can never change the warning, and anything reassuring is thrown away. A Gemma 3n route is built but hidden until the founder configures a model download (see `docs/architecture.md`).
+- Screenshots are no longer copied into the app at all. "Ask family" now sends the words Nexus read, not the picture.
+- New scam signs: parcel stuck / update address, "sent by mistake, please return", and electricity-cut threats in Marathi and Hindi.
+- Kotlin 2.0.21 → 2.1.21 (needed by ML Kit GenAI). 640 JVM tests (+108), 10 new goldens.
+
 ### Docs handoff for a new engineer or coding agent (2026-12-01)
 - `AGENTS.md` is now the entry point (read order, setup, verify, priorities, guardrails). The previous root file was a leftover web-prototype sandbox contract and was replaced. `CONTRIBUTING.md` points at it.
 - New: `docs/architecture.md` (module map and data flow) and `docs/ride-price-compare-2026-11-25.md` (do not copy Paxi; later offline Pune RTA meter estimate).
