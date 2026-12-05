@@ -1455,7 +1455,8 @@ class NexusViewModel(app: Application) : AndroidViewModel(app) {
         screen = Screen.Explain
         explaining = true
         explainJob = viewModelScope.launch {
-            val text = runCatching { ocr(uri) }.getOrDefault("")
+            // A stuck recogniser must not leave the parent on "Reading the picture…": after 20 s the card asks the child.
+            val text = runCatching { kotlinx.coroutines.withTimeoutOrNull(OCR_TIMEOUT_MS) { ocr(uri) } }.getOrNull().orEmpty()
             Log.i("NexusExplain", "ocr chars=${text.length}")
             val picture = if (saved.smartExplain) runCatching { pictureForModel(uri) }.getOrNull() else null
             showExplanation(text, picture)
@@ -1573,6 +1574,7 @@ class NexusViewModel(app: Application) : AndroidViewModel(app) {
 
     companion object {
         const val MAX_PEOPLE = 6
+        const val OCR_TIMEOUT_MS = 20_000L
     }
 }
 

@@ -114,6 +114,16 @@ class ExplainUiTest {
         assertEquals(Screen.Home, model.screen)
     }
 
+    @Test fun aStuckRecogniserBecomesTheNoWordsCardAfter20Seconds() {
+        val model = ready()
+        model.ocr = { kotlinx.coroutines.awaitCancellation() }
+        shareImage(model)
+        assertTrue(model.explaining)
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(NexusViewModel.OCR_TIMEOUT_MS + 100))
+        assertFalse(model.explaining)
+        assertEquals(ExplainKind.NO_TEXT, model.explanation!!.kind)
+    }
+
     @Test fun sharedTextAlsoGetsTheCard() {
         val model = ready()
         model.handleShare(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "OTP for login to YONO SBI is 482913. Do not share it with anyone."))

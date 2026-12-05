@@ -46,7 +46,7 @@ Requirements: JDK 17, Android SDK (platform 35, build-tools 35.0.0). The Gradle 
 cd android
 echo "sdk.dir=$ANDROID_HOME" > local.properties   # gitignored; never commit
 ./gradlew assembleDebug          # APK: app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest      # 640 JVM tests: logic + Robolectric 4.16 Compose UI tests
+./gradlew testDebugUnitTest      # 641 JVM tests: logic + Robolectric 4.16 Compose UI tests
 ./gradlew verifyRoborazziDebug   # screenshot tests (Roborazzi 1.60.0) against app/src/test/roborazzi/ goldens
 ```
 
