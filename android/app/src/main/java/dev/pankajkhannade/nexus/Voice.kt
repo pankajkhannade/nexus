@@ -35,14 +35,15 @@ class Speaker(context: Context) {
     fun hasVoice(language: String): Boolean =
         !initDone || ready && tts.isLanguageAvailable(localeOf(language)) >= TextToSpeech.LANG_AVAILABLE
 
-    fun speak(language: String, text: String) {
+    /** [queue]: wait for what is being said to finish (layer 2's extra words after the card's sentence). */
+    fun speak(language: String, text: String, queue: Boolean = false) {
         if (!ready) {
-            pending = language to text
+            pending = language to (if (queue) pending?.second?.let { "$it $text" } ?: text else text)
             return
         }
         val result = tts.setLanguage(localeOf(language))
-        Log.i("NexusVoice", "speak lang=$language setLanguage=$result text=$text")
-        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nexus")
+        Log.i("NexusVoice", "speak lang=$language setLanguage=$result chars=${text.length}")
+        tts.speak(text, if (queue) TextToSpeech.QUEUE_ADD else TextToSpeech.QUEUE_FLUSH, null, "nexus")
     }
 
     fun stop() = tts.stop()

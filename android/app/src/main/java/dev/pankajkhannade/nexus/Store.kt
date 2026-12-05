@@ -70,6 +70,8 @@ internal fun encode(saved: Saved): String {
         .put("countdown", saved.countdownSeconds)
         .put("doses", encodeDoses(saved.doses))
         .put("doseMarks", encodeMarks(saved.doseMarks))
+        .put("reminders", encodeReminders(saved.reminders))
+        .put("smartExplain", saved.smartExplain)
         .apply { saved.plan?.let { put("plan", encodePlan(it)) } }
         .toString()
 }
@@ -114,6 +116,8 @@ internal fun decode(raw: String): Saved {
         plan = json.optJSONObject("plan")?.let(::decodePlan),
         doses = decodeDoses(json.optJSONArray("doses")),
         doseMarks = decodeMarks(json.optJSONArray("doseMarks")),
+        reminders = decodeReminders(json.optJSONArray("reminders")),
+        smartExplain = json.optBoolean("smartExplain"),
     )
 }
 
@@ -175,4 +179,20 @@ private fun JSONObject.readPlace(key: String): Place {
     val lat = optDouble("${key}Lat").takeUnless { it.isNaN() }
     val lng = optDouble("${key}Lng").takeUnless { it.isNaN() }
     return Place(optString(key), lat, lng)
+}
+
+private fun encodeReminders(reminders: List<Reminder>): JSONArray = JSONArray().apply {
+    reminders.take(MAX_REMINDERS).forEach {
+        put(JSONObject().put("id", it.id).put("kind", it.kind.key).put("at", it.atMs).put("event", it.eventMs).put("hasTime", it.hasTime))
+    }
+}
+
+private fun decodeReminders(array: JSONArray?): List<Reminder> {
+    array ?: return emptyList()
+    return (0 until array.length()).mapNotNull { i ->
+        val item = array.optJSONObject(i) ?: return@mapNotNull null
+        val kind = ReminderKind.from(item.optString("kind")) ?: return@mapNotNull null
+        val at = item.optLong("at", 0L).takeIf { it > 0 } ?: return@mapNotNull null
+        Reminder(item.optString("id").ifBlank { return@mapNotNull null }, kind, at, item.optLong("event", at), item.optBoolean("hasTime", true))
+    }
 }

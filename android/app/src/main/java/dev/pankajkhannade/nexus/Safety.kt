@@ -22,6 +22,10 @@ enum class Reason(val weight: Int) {
     JOB_TASK(2),
     REFUND(1),
     NEW_NUMBER_MONEY(2),
+    /** "Your parcel is on hold, update your address": the India Post / courier link scam (5 Dec 2026). */
+    PARCEL(2),
+    /** "Sent to you by mistake, please return it": the fake-credit refund trick (5 Dec 2026). */
+    RETURN_MONEY(2),
     URGENCY(1),
 }
 
@@ -82,6 +86,8 @@ private val KYC = rx(
 private val BLOCKED = rx(
     """\b(?:account|a/c|acct|card|sim|number|wallet|connection|kyc)\b[\s\S]{0,30}?(?:will\s+be\s+|has\s+been\s+|is\s+|get\s+)?(?:blocked|suspended|closed|deactivated|frozen|disconnected|terminated|band|bandh)(?![a-z])""",
     """(?:electricity|power|light|bijli|bijlee)[\s\S]{0,30}?(?:disconnect|cut|kat|kaat)""",
+    // 5 Dec 2026: the electricity-cut scam in Devanagari ("वीज कनेक्शन आज रात्री कापले जाईल", "बिजली कनेक्शन काट दिया जाएगा").
+    """(?:बिजली|बिजलीचे|वीज|विजेचे|लाइट|लाईट|विद्युत)[\s\S]{0,50}?(?:काट|कट\s|कटेगा|कटेल|कापल|कापण्यात|खंडित\s+(?:होईल|केले|करण्यात))""",
     """(?:block|band|bandh)\s+(?:ho\s+)?(?:jayega|jaega|jaayega|jayegi|ho\s+jaayega)""",
     """(?:बंद|ब्लॉक)\s+(?:हो\s+)?(?:जाएगा|जायेगा|जाएगी|होगा|होईल|होणार|केले\s+जाईल|करण्यात\s+येईल)""",
     """(?:बिजली|बिज़ली|वीज)[\s\S]{0,30}?(?:कट|कटेगी|खंडित|बंद)""",
@@ -102,6 +108,16 @@ private val JOB = rx(
 private val REFUND = rx(
     """refund""", """tax\s+return\s+(?:approved|pending)""", """excess\s+(?:amount|payment)\s+(?:credited|paid)""", """cashback\s+of""",
     """रिफंड""", """परतावा""", """galti\s+se\s+(?:paise|payment|bhej)""", """गलती\s+से""", """chukun""", """चुकून""",
+)
+
+private val PARCEL = rx(
+    """(?:parcel|package|shipment|courier|consignment)[\s\S]{0,60}?(?:could\s*not\s*be\s*delivered|undelivered|not\s+delivered|on\s+hold|held\s+(?:at|in|due)|incomplete\s+address|address\s+(?:is\s+)?(?:incomplete|wrong|invalid)|update\s+(?:your\s+)?address|re-?deliver|delivery\s+failed|failed\s+delivery)""",
+    """(?:update|confirm)\s+(?:your\s+)?(?:delivery\s+)?address[\s\S]{0,40}?(?:parcel|package|delivery|shipment)""",
+    """(?:पार्सल|पैकेज|कूरियर|कुरियर)[\s\S]{0,40}?(?:रुका|रोका|डिलीवर\s+नहीं|अधूरा\s+पता|पता\s+अपडेट|अडक|पोहोचवता\s+आले\s+नाही|पत्ता\s+(?:अपूर्ण|अपडेट))""",
+)
+
+private val RETURN_MONEY = rx(
+    """(?:by\s+mistake|mistakenly|wrongly|accidentally|galti\s+se|chukun|गलती\s+से|ग़लती\s+से|चुकून)[\s\S]{0,80}?(?:return|send\s+(?:it\s+)?back|refund|wapas|vapas|परत|वापस|लौटा)""",
 )
 
 private val NEW_NUMBER = rx("""(?:this\s+is\s+)?my\s+new\s+number""", """naya\s+number""", """mera\s+number\s+badal""", """नया\s+नंबर""", """नवीन\s+नंबर""", """navin\s+number""")
@@ -212,6 +228,8 @@ fun checkMessage(raw: String): Verdict {
     if (JOB.containsMatchIn(text)) reasons += Reason.JOB_TASK
     if (REFUND.containsMatchIn(text)) reasons += Reason.REFUND
     if (NEW_NUMBER.containsMatchIn(text) && MONEY_ASK.containsMatchIn(text)) reasons += Reason.NEW_NUMBER_MONEY
+    if (PARCEL.containsMatchIn(text)) reasons += Reason.PARCEL
+    if (RETURN_MONEY.containsMatchIn(text)) reasons += Reason.RETURN_MONEY
     if (URGENCY.containsMatchIn(text)) reasons += Reason.URGENCY
     reasons += linkReasons(text)
 

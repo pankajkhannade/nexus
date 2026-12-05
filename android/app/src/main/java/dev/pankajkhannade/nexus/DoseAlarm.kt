@@ -148,14 +148,17 @@ fun ringDose(context: Context, id: String, saved: Saved) {
     rescheduleDoses(context, saved.doses)
 }
 
-/** Not exported: only Nexus's own alarm sends it. */
+/** Not exported: only Nexus's own alarms send it (a medicine time, or a reminder from "Explain this screen"). */
 class DoseRingReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val id = intent.getStringExtra(EXTRA_DOSE_ID) ?: return
+        val reminder = intent.getStringExtra(EXTRA_REMINDER_ID)
+        val id = intent.getStringExtra(EXTRA_DOSE_ID)
+        if (reminder == null && id == null) return
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                ringDose(context, id, NexusStore(context).read())
+                val saved = NexusStore(context).read()
+                if (reminder != null) ringReminder(context, reminder, saved) else ringDose(context, id!!, saved)
             } finally {
                 pending.finish()
             }
@@ -189,6 +192,7 @@ class DoseBootReceiver : BroadcastReceiver() {
             try {
                 val saved = NexusStore(context).read()
                 if (saved.setupDone) rescheduleDoses(context, saved.doses)
+                rescheduleReminders(context, saved.reminders)
             } finally {
                 pending.finish()
             }

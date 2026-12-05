@@ -650,6 +650,17 @@ Pankaj: "How do you measure success metrics of the app? ... let's build it end t
 - **Consent page:** "📤 Send daily counts?", why it helps, three cards (what is sent once a day; never collected; where it goes: our own small server on Cloudflare, kept 180 days, how to stop), a Primary "Yes, send daily counts" and a Secondary "No, keep it on the phone". Back returns to How Nexus is doing.
 - Screenshots: `screens/phase1-parent/39-metrics-en.png`, `40-metrics-mr.png`, `41-metrics-hi.png`, `42-upload-consent-en.png`, `43-upload-consent-mr.png`, `44-upload-consent-hi.png`.
 
+### S17 Explain this screen (added 2026-12-05, founder's request)
+
+Journey: a confusing message → screenshot → Share → Nexus (or Is this safe? → 📷 Explain a screenshot) → "Reading the picture…" for about a second → **the card**, spoken at once. The magic moment: the parent hears, in their own language, what the screen is and what to do, without asking anyone.
+
+- **Banner** with an icon and a colour: red "थांबा! ही फसवणूक असू शकते" (likely scam), amber "एक वेळचा कोड (OTP): कोणालाही सांगू नका" / "खात्यातून पैसे गेले" (code, money out, careful), plain "लक्षात ठेवायची तारीख" / "खात्यात पैसे आले" / "यात काय लिहिलं आहे" (information). Never green, never "safe".
+- **One sentence**, large: what it is, then what to do ("…कोणतीही लिंक दाबू नका, OTP किंवा PIN कोणालाही सांगू नका. Pankaj ला फोन करा."). Amounts in Indian grouping; dates as "उद्या, 6 डिसेंबर, सकाळी 10 वाजता".
+- **One big action pinned at the bottom:** 📞 Call <child> (scam, code, money out, no words), ⏰ Remind me <time> (a future date or time), or OK. A quiet "OK, close" under the card when the action is not OK. 🔁 Say it again. "Why?" opens the warning signs (scam/careful only).
+- **✨ line** (optional layer 2) under the sentence, in the same language, spoken after it. It can add context ("This is a notice from your housing society") but never changes the banner or the action.
+- Reminder set → "✓ उद्या, सकाळी 9 वाजता आठवण करून देईन." If notifications are off, "Reminders need notifications. Ask <child> to allow alarms in Family settings."
+- Family settings → **Smarter explanations** (only on phones that can): On / Off, what it uses (phone's built-in AI, or a one-time Wi-Fi download with its size), download progress and Delete for Gemma, and the note "It only adds words. Warnings about scams, codes and money always come from Nexus's own checks."
+
 ## 5. Open risks and decisions for Pankaj
 - **Marathi voice may not work on-device** on most Rs 10-25k phones. The fallback is online Google recognition, disclosed in the copy. If Marathi accuracy is poor in testing, Marathi UI and TTS stay, with Hindi or English voice, and tapping faces remains the main path.
 - **`ACTION_CALL` instead of the dialer.** I'm proposing it (one fewer tap, a 3s Cancel). Pankaj can veto it.

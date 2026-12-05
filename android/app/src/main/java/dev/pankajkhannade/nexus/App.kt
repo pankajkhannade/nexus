@@ -71,6 +71,7 @@ fun NexusApp(model: NexusViewModel) {
                     screen == Screen.MoneyGone -> model.leaveMoneyGone()
                     screen == Screen.DoseDue -> model.leaveDose()
                     screen is Screen.Blocked -> model.leaveBlocked()
+                    screen == Screen.Explain -> model.closeExplain()
                     else -> { model.clearCheck(); model.tryingInSetup = false; model.screen = Screen.Home }
                 }
             }
@@ -98,6 +99,7 @@ fun NexusApp(model: NexusViewModel) {
                     screen is Screen.Message -> MessageScreen(model)
                     model.tryingInSetup -> TryItScreen(model, onSpeak)
                     screen is Screen.Safety -> SafetyScreen(model)
+                    screen is Screen.Explain -> ExplainScreen(model)
                     screen is Screen.Help -> HelpScreen(model)
                     screen is Screen.MoneyGone -> MoneyGoneScreen(model)
                     screen is Screen.Blocked -> BlockedScreen(model, screen.reason)

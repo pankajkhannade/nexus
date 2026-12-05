@@ -299,6 +299,9 @@ fun dailyCounts(events: List<UsageEvent>, day: LocalDate, zone: ZoneId = ZoneId.
             }
             EventType.DOSE_DUE -> add("dose_due")
             EventType.DOSE_ANSWER -> if (e.ok != null) add(if (e.ok) "dose_taken" else "dose_not_yet")
+            EventType.EXPLAIN_SHOWN -> { add("explain_shown"); e.explain?.let { add("explain_${it.key}") } }
+            EventType.EXPLAIN_SMART -> if (e.ok != null) add(if (e.ok) "explain_smart_added" else "explain_smart_dropped")
+            EventType.REMINDER_SET -> add("reminder_set")
         }
     }
     classifyAttempts(sorted).filter { dayOf(it.t, zone) == day }.forEach { a ->

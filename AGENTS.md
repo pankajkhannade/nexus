@@ -28,10 +28,11 @@ The repository root also holds an earlier web prototype (`src/`, `npm run dev`, 
    - [CHANGELOG.md](CHANGELOG.md) — what shipped, by date.
    - Dated snapshots, not current status: [docs/evaluation-2026-11-10.md](docs/evaluation-2026-11-10.md), [docs/ux-critique-2026-11-11.md](docs/ux-critique-2026-11-11.md).
 
-## Current state (1 Dec 2026, Asia/Calcutta)
+## Current state (5 Dec 2026, Asia/Calcutta)
 
+- **5 Dec 2026:** "explain this screen" shipped (share a screenshot → one spoken sentence, a colour, one action; optional on-device AI words that can never override the rules). The founder lifted the freeze for this one feature; everything else stays parked. See `docs/decisions.md` (5 Dec) and `docs/architecture.md` (Explain this screen).
 - **Head of `main`:** `d7b9a89` (merge of [PR #18](https://github.com/pankajkhannade/nexus/pull/18), 25 Nov 2026). Nothing has landed on `main` since.
-- **Tests:** 532 JVM tests (Robolectric 4.16 + Roborazzi 1.60.0) plus 11 metrics-Worker tests. **There is no CI.** Run the full suite locally before every pull request.
+- **Tests:** 641 JVM tests (Robolectric 4.16 + Roborazzi 1.60.0) plus 11 metrics-Worker tests. **There is no CI.** Run the full suite locally before every pull request.
 - **Users:** the founder's parents are the first testers. They have been using Nexus and reported bugs, including that the "app crashes." An end-to-end QA pass on 25 Nov did **not** reproduce a FATAL exception on Android 10 or 14 emulators. The likely felt-crashes — medicine alarms silent with the app closed, Back from the medicine card leaving Nexus open over the phone's PIN lock, and a pause cutting off a WhatsApp message — are fixed in `d7b9a89`. Voice was not tested end to end on emulators (no microphone). Confirm this build is installed on both phones, and collect what "crash" meant, plus phone models and Android versions, before adding features.
 - **Metrics:** the opt-in Worker at `https://nexus-metrics.safe2eat-api.workers.dev` has had **0 install-days**, because daily counts are still off on the tester phones. Do not invent usage numbers.
 - **Feature freeze:** bug fixes only until a parent uses Nexus on 4 or more of 7 days (assumption #1 in `docs/plan.md`). The 7-day clock starts the day daily counts are turned on.
@@ -55,7 +56,7 @@ Requirements: **JDK 17**, Android SDK **platform 35** and **build-tools 35.0.0**
 cd android
 echo "sdk.dir=$ANDROID_HOME" > local.properties   # gitignored; never commit
 ./gradlew assembleDebug
-./gradlew testDebugUnitTest          # 532 JVM tests
+./gradlew testDebugUnitTest          # 641 JVM tests
 ./gradlew verifyRoborazziDebug       # screenshot goldens in app/src/test/roborazzi/
 ```
 
@@ -97,7 +98,8 @@ The emulator is a short pre-release smoke (10 items or fewer), not the inner loo
 
 ## Current priorities
 
-1. Get `d7b9a89` onto the tester phones; tap **Allow alarms** under Medicines; turn **daily counts** on in Settings → How Nexus is doing. Collect what "crash" meant (what they were doing, and whether the app closed or did the wrong thing; a screen recording is best), plus phone model and Android version.
+0. **Explain this screen** is the one feature allowed through the freeze (5 Dec). Get a native Marathi and Hindi speaker to read the new card sentences, and try it on one real phone with real WhatsApp/SMS screenshots. If the founder wants the Gemma route, he must accept the Gemma license and host the file first (`docs/architecture.md`); agents must not.
+1. Get the latest build onto the tester phones; tap **Allow alarms** under Medicines; turn **daily counts** on in Settings → How Nexus is doing. Collect what "crash" meant (what they were doing, and whether the app closed or did the wrong thing; a screen recording is best), plus phone model and Android version.
 2. Once counts are on, read them daily. Fix only what the testers break.
 3. Closed-test outreach stays with the founder (draft only; never send). Target six yeses so the closed test can start around 9 Dec 2026.
 4. After assumption #1 passes (a parent starts a call, message or ride themselves on 4+ of 7 days): consider the offline Pune RTA meter-fare estimate described in the ride-price doc. Not before.
@@ -124,7 +126,8 @@ All app code is one Gradle module and one package: `dev.pankajkhannade.nexus`. T
 | Entry, navigation, ViewModel | `MainActivity.kt` (`NexusViewModel`), `App.kt` (`NexusApp`) |
 | Persistence | `Store.kt` (DataStore, excluded from backup) |
 | Voice | `Speech.kt`, `Voice.kt`, `Commands.kt` (`RuleIntentParser`), `Dictation.kt`, `Steps.kt`, `Guard.kt` |
-| Reminders | `Doses.kt`, `DoseAlarm.kt` (`DoseRingReceiver`, `DoseBootReceiver`), `DoseScreens.kt` |
+| Reminders | `Doses.kt`, `DoseAlarm.kt` (`DoseRingReceiver`, `DoseBootReceiver`), `DoseScreens.kt`, `Reminders.kt` (from the explain card) |
+| Explain this screen | `Explain.kt` (layer 1 rules), `ExplainText.kt`, `ExplainScreen.kt`, `SmartExplain.kt` + `ModelDownload.kt` + `gemma/`/`nogemma/` `GemmaRuntime.kt` (layer 2), `Ocr.kt`, `Safety.kt` |
 | Language | `Languages.kt` + AppCompat per-app locales in `MainActivity.kt` |
 | Metrics upload | `Analytics.kt`, `Metrics.kt`, `Upload.kt`, `backend/metrics-worker/` |
 | Handoffs to other apps | `Actions.kt`, `Cabs.kt`, `Contacts.kt`, `Phone.kt`, `Destination.kt` |
@@ -134,5 +137,7 @@ All app code is one Gradle module and one package: `dev.pankajkhannade.nexus`. T
 - Tester "crash" reports are not yet described in enough detail to confirm a remaining FATAL exception. Voice was not exercised on emulators (no microphone).
 - Whether `d7b9a89` is installed on both tester phones, and whether "Allow alarms" and daily counts are on, is not confirmed in this repository.
 - Robolectric DataStore writes from the ViewModel do not always complete in alarm tests; receiver logic takes saved state as a parameter (`ringDose(context, id, saved)`).
-- A native Hindi and Marathi review of the strings is still outstanding.
+- A native Hindi and Marathi review of the strings is still outstanding (now including the explain card).
+- **Kotlin is pinned at 2.1.21** for `genai-prompt` 1.0.0-beta2. Newer genai-prompt betas need Kotlin 2.3 (and then Compose/AGP bumps); do not bump one without the others.
+- Explain this screen: delivery OTPs get the same "never share" line as bank OTPs; weekday names ("on Monday") are not read as dates; Gemini Nano's Marathi quality is unknown; the Gemma path has not run on a real phone; spoken output was not checked on an emulator.
 - Ola drop-off prefills and Geocoder results still need confirmation on real phones with cab apps installed.

@@ -107,6 +107,8 @@ fun reasonText(reason: Reason): Int = when (reason) {
     Reason.JOB_TASK -> R.string.reason_job
     Reason.REFUND -> R.string.reason_refund
     Reason.NEW_NUMBER_MONEY -> R.string.reason_new_number
+    Reason.PARCEL -> R.string.reason_parcel
+    Reason.RETURN_MONEY -> R.string.reason_return_money
     Reason.URGENCY -> R.string.reason_urgency
 }
 

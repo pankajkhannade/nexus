@@ -27,7 +27,7 @@ Nexus is a global product. Every parent should be able to speak to their phone i
 
 ## Status / what's built so far (updated 1 Dec 2026)
 
-Living execution status, the feature freeze and the closed-test date live in `plan.md`. Start at `AGENTS.md` if you are new to the repo. Head of `main` is `d7b9a89`. 532 JVM tests. The founder's parents are the first testers. There is no Play Store release yet.
+Living execution status, the feature freeze and the closed-test date live in `plan.md`. Start at `AGENTS.md` if you are new to the repo. Head of `main` moved on 5 Dec 2026 with "explain this screen". 641 JVM tests. The founder's parents are the first testers. There is no Play Store release yet.
 
 Since this section was first written on 10 Nov 2026, the following also shipped: S14 dictated messages, S15 Near home, analytics and opt-in daily counts, UX sprints 1 and 2, language and region registries, multi-step voice and the safety guard, medicine reminders that ring with the app closed (PR #18), and an immediate per-app language switch. A native Hindi and Marathi string review, Play release prep, and the 14-day closed test are still ahead (closed test no earlier than about 9 Dec 2026; Console fee needs the founder's yes).
 
@@ -86,6 +86,8 @@ Goal: the child can help without a phone call; the parent has a reason to open N
 User outcome: the child adds a contact, reminder or shortcut to the parent's phone from their own phone, and sees a weekly "all fine" note. The parent gets medicine, bill and recharge reminders read aloud.
 Features: child app mode + pairing by QR; end-to-end encrypted sync of config only (contacts, reminders, shortcuts), with no content or location leaving the phone, and usage only as the opt-in aggregate counts (metrics.md); reminders with voice; "explain this screen" via screenshot share (on-device where supported, else rules + Ask family); optional Nexus as default home app for the parent; Hinglish/Marathi command coverage measured with the metrics log (first-try success by language, metrics.md); first paid plan test (Rs 999/yr per family, hypothesis).
 Exit metric: 30 pairs; parent week-4 retention of 40% or more (4+ days a week); 10 families paying.
+
+**5 Dec 2026: "explain this screen" pulled forward from Phase 3.** The founder asked for it ahead of the habit test because Nexus is no longer only for his parents. A shared screenshot gets one spoken sentence, a colour and one action. Rules decide (layer 1); an on-device model may add words but never decides (layer 2: Gemini Nano via ML Kit GenAI where the phone has it, Gemma 3n via MediaPipe as an opt-in build). This is the "on-device scam classifier for shared messages" below, with rules as the floor.
 
 ## Phase 3: Risky-moment guard (2-3 months)
 Goal: catch the moments where elders lose money, within Play policy.

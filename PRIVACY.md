@@ -67,7 +67,13 @@ The steps open the phone's dial pad (1930, the bank), the browser (cybercrime.go
 ## "Is this safe?"
 - Messages and screenshots are checked only when the parent shares them to Nexus or pastes them in. Nexus never reads SMS, chats or notifications by itself and does not ask for SMS permission.
 - Screenshots are read on the phone with ML Kit text recognition (Latin and Devanagari models bundled in the app). The rule checks run on the phone.
-- The last screenshot is held in the app's private cache so it can be shared with family, and is deleted the next time Nexus starts.
+- Screenshots are **not stored**. Nexus reads the words straight from the shared picture, in memory, and keeps nothing (changed 2026-12-05; before that the last screenshot sat in the app's private cache until the next start). "Ask family" sends the words Nexus read, as text, only when the parent taps it.
+
+## Explain this screen (added 2026-12-05)
+- The words are read on the phone (ML Kit text recognition, models inside the app). The explanation is made on the phone by fixed rules. Nothing is sent anywhere.
+- **Smarter explanations** are off by default. When the child turns them on, the phone's own built-in AI (Gemini Nano, part of Android on some phones) or a Gemma model downloaded once on Wi-Fi reads the words and the picture **on the phone**. Nexus sends nothing to a server for this. The Gemma file can be deleted in Family settings.
+- A reminder from the card keeps only its kind (doctor, bill, event) and the times, never the message. Up to 8, each removed after it rings.
+- The usage log counts only that an explanation was shown and its kind (scam, code, money, date, information…), whether a smarter line was added or dropped, and that a reminder was set. Never the words, amounts, names, dates or the picture.
 
 ## Nothing is shared without your yes
 - A call, WhatsApp or SMS message, cab booking, Maps search, Play Store page or usage summary leaves the phone only when the parent (or family) presses Call, Send or Share in the other app. Nexus pre-fills; a person always sends.

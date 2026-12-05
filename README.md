@@ -24,6 +24,7 @@ The native Android app lives in [`android/`](android/). Package: `dev.pankajkhan
 - **Safety guard on every outgoing message:** Nexus won't prepare a message with an OTP, PIN, CVV, password, or a card / Aadhaar-length number in it ("Message Pankaj my ATM PIN 4590" → "Nexus हा मेसेज पाठवणार नाही" with 📞 Pankaj ला विचारा). Two saved people with the same name ("Call Sunil") always get "Which one?"; a name heard with a slip is confirmed before Send appears. Nexus never adds a location share; asking for one gets a spoken "tap 📎 → Location in WhatsApp" instead. Ask family hides codes in the forwarded message.
 - **Help and "did it work?":** home always has "🙋 मदत: Pankaj ला विचारा" (call or message the child). Back from a call, WhatsApp, a ride or Maps, home asks "फोन लागला का?" with हो / नाही; नाही opens Help.
 - **पैसे गेले (money already gone):** four one-tap steps: call 1930, call the bank, complain at cybercrime.gov.in, tell the child. Dial pads and a browser link only; no new permissions.
+- **Explain this screen (5 Dec 2026):** share a screenshot or message to Nexus (or "Is this safe?" → Explain a screenshot) and a big card says what it is in one sentence, read aloud: red for a likely scam, amber for a one-time code or money gone out, plain for information. One big action (call your child, set a reminder, or OK) and "Say it again". Optional smarter explanations use the phone's built-in AI (Gemini Nano) on supported phones; off by default and they can never override the warning.
 - **Is this safe?:** share a message or screenshot into Nexus. Checks run on the phone. The wording never says "safe". "Ask <child>" stays on screen at large text, and "पैसे गेले? आता काय करायचं" opens the money-gone steps.
 - **Ask family:** one tap opens WhatsApp (or SMS) to the chosen child with the shared content and "Is this real?" already typed. The parent sends.
 - **Child-assisted setup:** language, family (with a face photo, an optional Devanagari name, and "Save in phone contacts" for numbers typed in), home address with the PIN code as one question (India-only suggestions), then mic and call permission only if they are not on yet. The step count is true ("Step 2 of 3" when permissions are already on). Near home apps are picked automatically and editable later. No accounts.
@@ -39,13 +40,13 @@ The native Android app lives in [`android/`](android/). Package: `dev.pankajkhan
 
 Start here if you are new to the repo: [AGENTS.md](AGENTS.md) (also summarised in [CONTRIBUTING.md](CONTRIBUTING.md)).
 
-Requirements: JDK 17, Android SDK (platform 35, build-tools 35.0.0). The Gradle wrapper (8.9) is committed. Kotlin 2.0.21, AGP 8.7.3, minSdk 26, targetSdk 35.
+Requirements: JDK 17, Android SDK (platform 35, build-tools 35.0.0). The Gradle wrapper (8.9) is committed. Kotlin 2.1.21, AGP 8.7.3, minSdk 26, targetSdk 35.
 
 ```bash
 cd android
 echo "sdk.dir=$ANDROID_HOME" > local.properties   # gitignored; never commit
 ./gradlew assembleDebug          # APK: app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest      # 532 JVM tests: logic + Robolectric 4.16 Compose UI tests
+./gradlew testDebugUnitTest      # 641 JVM tests: logic + Robolectric 4.16 Compose UI tests
 ./gradlew verifyRoborazziDebug   # screenshot tests (Roborazzi 1.60.0) against app/src/test/roborazzi/ goldens
 ```
 

@@ -84,6 +84,10 @@ data class Saved(
     val doses: List<Dose> = emptyList(),
     /** Taken / not yet, for the last 14 days. Stays on the phone. */
     val doseMarks: List<DoseMark> = emptyList(),
+    /** One-off reminders set from "Explain this screen": kind and times only, never the message. */
+    val reminders: List<Reminder> = emptyList(),
+    /** Layer 2 of "Explain this screen" (an on-device model adds words). Off until the family turns it on. */
+    val smartExplain: Boolean = false,
 )
 
 data class Country(val name: String, val dial: String, val code: String)

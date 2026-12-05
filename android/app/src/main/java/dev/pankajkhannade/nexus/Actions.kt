@@ -12,7 +12,6 @@ import android.net.Uri
 import android.provider.ContactsContract
 import android.util.Log
 import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
@@ -269,22 +268,6 @@ private fun openWhatsAppQuiet(context: Context, phone: String, text: String): Bo
     } catch (_: ActivityNotFoundException) {
         false
     }
-}
-
-/**
- * Shares a screenshot to WhatsApp (the parent picks the chat; WhatsApp has no documented way to
- * target a number with an image), or to the system share sheet when WhatsApp is missing.
- */
-fun askFamilyWithImage(context: Context, file: File, text: String) {
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-    val send = Intent(Intent.ACTION_SEND)
-        .setType("image/*")
-        .putExtra(Intent.EXTRA_STREAM, uri)
-        .putExtra(Intent.EXTRA_TEXT, text)
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    val intent = if (isInstalled(context, "com.whatsapp")) send.setPackage("com.whatsapp") else Intent.createChooser(send, null)
-    Log.i("NexusAsk", "share image whatsapp=${isInstalled(context, "com.whatsapp")}")
-    context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
 fun shareText(context: Context, text: String) {
